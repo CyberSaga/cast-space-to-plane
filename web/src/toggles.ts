@@ -53,18 +53,43 @@ export function labels_auto_notice(count: number): string {
 }
 
 /**
- * D93: the number of label texts in the writer's SVG text: the `<text>` elements of its `<g id="labels" …>` group (the
- * writer escapes `<` in every text and id, and no other group's id is exactly `labels`), or null when the SVG has no
- * `labels` group (an `<img>` subset without that layer). An empty group (`<g id="labels" …/>`) counts 0. A string
- * scan, no DOM.
+ * The bounds of the writer's `<g id="ID" …>…</g>` group in `svg` (the writer escapes `<` in every text and id, a layer
+ * group holds no nested `<g>`, and no other group's id is exactly a layer id): `start` at its `<g`, `head_end` at the
+ * `>` ending its start tag, `end` just past its `</g>` (just past the `/>` of an empty group; the text's length when
+ * unterminated), `empty` for a self-closed group. Null when the SVG has no such group. A string scan, no DOM.
  */
-export function svg_label_count(svg: string): number | null {
-  const start = svg.indexOf('<g id="labels"');
+function group_bounds(svg: string, id: string): { start: number; head_end: number; end: number; empty: boolean } | null {
+  const start = svg.indexOf(`<g id="${id}"`);
   if (start < 0) return null;
   const head_end = svg.indexOf(">", start);
-  if (head_end < 0 || svg[head_end - 1] === "/") return 0;
-  const end = svg.indexOf("</g>", head_end);
+  if (head_end < 0) return { start, head_end: svg.length, end: svg.length, empty: true };
+  if (svg[head_end - 1] === "/") return { start, head_end, end: head_end + 1, empty: true };
+  const close = svg.indexOf("</g>", head_end);
+  return { start, head_end, end: close < 0 ? svg.length : close + 4, empty: false };
+}
+
+/**
+ * D93: the number of label texts in the writer's SVG text: the `<text>` elements of its `<g id="labels" …>` group, or
+ * null when the SVG has no `labels` group (an `<img>` subset without that layer). An empty group
+ * (`<g id="labels" …/>`) counts 0. A string scan, no DOM.
+ */
+export function svg_label_count(svg: string): number | null {
+  const g = group_bounds(svg, "labels");
+  if (g === null) return null;
+  if (g.empty) return 0;
   let n = 0;
-  for (let i = svg.indexOf("<text", head_end); i >= 0 && (end < 0 || i < end); i = svg.indexOf("<text", i + 5)) n += 1;
+  for (let i = svg.indexOf("<text", g.head_end); i >= 0 && i < g.end; i = svg.indexOf("<text", i + 5)) n += 1;
   return n;
+}
+
+/**
+ * D93: `svg` without the writer's `<g id="ID" …>…</g>` group (and the newline after it), or `svg` itself when it has
+ * none. `main.ts` uses it on an `<img>` reply written while the `labels` layer was still checked but shown after it is
+ * unchecked (the `<img>` takes no CSS, so it is the text that drops the layer); no render of its own.
+ */
+export function svg_without_group(svg: string, id: string): string {
+  const g = group_bounds(svg, id);
+  if (g === null) return svg;
+  const end = svg[g.end] === "\n" ? g.end + 1 : g.end;
+  return svg.slice(0, g.start) + svg.slice(end);
 }

@@ -71,7 +71,7 @@ import { arrowScreenVector, clone, equation, sync } from "./rig.js";
 import type { RigState, RingGrab, ViewName } from "./rig.js";
 import { build_scene3d, built_in_world, display_matrix, set_object_matrix } from "./scene3d.js";
 import { Stage3D, letterbox, set_gl_draw } from "./stage.js";
-import { auto_labels, initial_toggles, labels_auto_notice, svg_label_count } from "./toggles.js";
+import { auto_labels, initial_toggles, labels_auto_notice, svg_label_count, svg_without_group } from "./toggles.js";
 import {
   $, WarningsTable, build_layer_boxes, controls, describe_error, fill_examples, fill_object_select, fill_quick_equations,
   object_centre_text, save, set_error_panel, set_lines, set_rig_controls, status_text, umbra_count,
@@ -299,6 +299,7 @@ function load(name: string, make: () => Scene, colours: Map<string, number>, gro
     return false;
   }
   show_error(null);
+  set_file_name(null); // a file load names its file after this returns (load_file)
   // M11: an object drag held across the load belongs to the old scene (forgotten, nothing restored)
   obj_drag.abandon();
   drop_pending_overlay();
@@ -366,6 +367,14 @@ function load(name: string, make: () => Scene, colours: Map<string, number>, gro
   return true;
 }
 
+/** The file name next to 開啟場景…: the loaded scene's file, hidden (null) for a scene from anywhere else. Set only
+ * after a load succeeds; a failed load keeps the previous scene and its name. */
+function set_file_name(file_name: string | null): void {
+  ui.fileName.textContent = file_name ?? "";
+  ui.fileName.title = file_name ?? "";
+  ui.fileName.hidden = file_name === null;
+}
+
 function load_text(name: string, text: string): boolean {
   const ok = load(name, () => load_scene_text(text), display_colours_text(text), object_groups_text(text), object_links_text(text));
   if (ok) examplesSelect.value = "";
@@ -379,7 +388,9 @@ function load_file(file: File): void {
     return;
   }
   file.text().then(
-    (text) => load_text(file.name.replace(/\.json$/i, ""), text),
+    (text) => {
+      if (load_text(file.name.replace(/\.json$/i, ""), text)) set_file_name(file.name); // the picker and a drop
+    },
     (e) => show_error(`${file.name}: ${describe_error(e)}`),
   );
 }
@@ -1433,7 +1444,9 @@ const heavy_overlay = (kind: OverlayKind): boolean =>
  * more than `FILL_THRESHOLD` elements, `Overlay.set_svg`) is heavy whatever this call took. */
 function apply_overlay(svg: string, img: boolean): void {
   drop_pending_overlay();
-  if (img) overlay.set_img(svg);
+  // D93: an <img> written while 標籤 was checked (a resting `quick` reply or a drag request posted before the auto
+  // decision turned the layer off) takes no CSS: drop the labels group from its text, no render of its own
+  if (img) overlay.set_img(state.layersChecked.has("labels") ? svg : svg_without_group(svg, "labels"));
   else if (overlay.set_svg(svg)) {
     // without the worker every frame replaces the document (nothing holds a heavy one back, `overlay_wait`), and a
     // newer `set_svg` restarts the fill: insert it whole, or continuous input would never show a picture
@@ -1481,8 +1494,9 @@ function apply_reply(r: RenderedReply, info: RequestInfo): void {
   const img = info.img || (r.phase === "quick" && r.img);
   if (r.img || r.svg.length > IMG_MODE_THRESHOLD) overlay_long = true;
   // D93: decided before this reply is shown. An <img> reply (a subset of the checked layers) that carried the labels
-  // auto turns off needs no render of its own: a resting `quick` one is followed by its `final` DOM document (CSS
-  // hides the layer), a drag one by the next drag request, written without them
+  // auto turns off needs no render of its own: `apply_overlay` drops the labels group from its text, and a resting
+  // `quick` one is followed by its `final` DOM document (CSS hides the layer), a drag one by the next drag request,
+  // written without them
   apply_labels_auto(r.svg);
   const t1 = performance.now();
   let shown: boolean;

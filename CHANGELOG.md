@@ -2,6 +2,7 @@
 
 ## Unreleased — web: smooth interaction (core worker, incremental observer, HLR prune; D87–D92)
 
+- web (D93 review): a heavy scene's resting `quick` `<img>` shown after the auto decision turned 標籤 off no longer carries every label (`apply_overlay` drops the `labels` group from an `<img>` text while the layer is unchecked, `web/src/toggles.ts::svg_without_group`; no extra render); the file name next to 開啟場景… is now set by `main.ts` after a successful load (file picker and drop alike), kept on a failed load and hidden for any other load (the inline script in `web/index.html` is gone).
 - web (D93): until the user toggles 標籤, each load checks the `labels` layer iff the scene's first full reply has at most `LABELS_AUTO_MAX` = 200 labels (`web/src/toggles.ts::auto_labels`, `svg_label_count`; bundled examples 16–32, the 19-mesh character scene 4 618, which now opens with its figure visible), decided before that reply is shown with no extra render; an auto-off load says so in the drawing pane's hint line; the user's first toggle ends auto for the page session; hook `labels_auto`, `web/test/toggles.test.ts` (4), 218 web tests, a smoke block on a synthetic box grid.
 
 - web (D91, D92 review): without the core worker a heavy document is inserted whole again (a newer frame restarted the fill, so continuous input never showed a picture); a clipboard or object-rotation notice no longer ends the loading indicator.

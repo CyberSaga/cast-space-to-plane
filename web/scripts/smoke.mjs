@@ -2353,7 +2353,9 @@ const scene_error = await page.locator("#error").textContent();
 // auto). A synthetic grid of small boxes (no model file) has more labels than LABELS_AUTO_MAX; the bundled examples
 // fewer. Checked: a fresh page with basic has labels on; the grid loads with labels off (the overlay's labels group
 // hidden, the notice in the drawing pane's hint line) and basic after it with labels on again; once the user checks
-// 標籤 a heavy load keeps them on; the user's own unchecking is kept across a light load too.
+// 標籤 a heavy load keeps them on; the user's own unchecking is kept across a light load too. On another fresh page
+// a grid over IMG_MODE_THRESHOLD: no <img> shown after the auto-off decision carries the labels group; and the file
+// name next to 開啟場景… follows the loaded file (pick, drop), stays on a failed load, is hidden for an example.
 const labels_auto = {};
 {
   const box_grid = (n) => {
@@ -2413,6 +2415,65 @@ const labels_auto = {};
   check(!s5.auto && !s5.checked && !s5.shown && s5.name === "basic", `D93: the user's off is kept on a light load (${JSON.stringify(s5)})`);
   check(plogs.length === 0, `D93: no page error (${plogs.join("; ")})`);
   await p.close();
+
+  // an <img> shown after the auto decision turned 標籤 off has no labels group: a grid whose full SVG is over
+  // IMG_MODE_THRESHOLD (its resting `quick` reply is an <img> written with the layers checked at post time); every
+  // <img> text the overlay is given is recorded with the checkbox state at that moment
+  const q = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const qlogs = [];
+  q.on("pageerror", (e) => qlogs.push(`pageerror: ${e.message}`));
+  await q.addInitScript(() => {
+    const orig = URL.createObjectURL;
+    window.__imgs = [];
+    URL.createObjectURL = (blob) => {
+      const u = orig(blob);
+      if (blob.type === "image/svg+xml") {
+        const checked = document.querySelector('#layers input[data-layer="labels"]')?.checked ?? null;
+        blob.text().then((t) => window.__imgs.push({ checked, labels: t.includes('<g id="labels"') }));
+      }
+      return u;
+    };
+  });
+  await q.goto(url);
+  await q.waitForFunction(() => window.castplane_web?.labels_auto?.pending === false, null, { timeout: 60000 });
+  await q.evaluate((t) => window.castplane_web.load_text("grid30", t), box_grid(30));
+  await q.waitForFunction(() => !window.castplane_web.labels_auto.pending && window.castplane_web.frames.some((f) => f.phase === "final"),
+    null, { timeout: 60000 });
+  await q.evaluate(() => window.castplane_web.settle());
+  await q.waitForTimeout(300);
+  const imgs = await q.evaluate(() => window.__imgs);
+  const leaked = imgs.filter((i) => i.checked === false && i.labels);
+  labels_auto.heavy_img = { imgs: imgs.length, unchecked: imgs.filter((i) => i.checked === false).length, leaked: leaked.length,
+    checked: await q.evaluate(() => document.querySelector('#layers input[data-layer="labels"]').checked) };
+  check(!labels_auto.heavy_img.checked && labels_auto.heavy_img.unchecked > 0 && leaked.length === 0,
+    `D93: no <img> shown after the auto-off decision carries the labels group (${JSON.stringify(labels_auto.heavy_img)})`);
+
+  // the file name next to 開啟場景… names the loaded scene's file: a pick, then a drop, a failed load keeps it, an
+  // example hides it
+  const fname = () => q.evaluate(() => {
+    const el = document.getElementById("file-name");
+    return { text: el.textContent, hidden: el.hidden, title: document.title };
+  });
+  const basic_text = readFileSync(join(ROOT, "examples", "basic.json"), "utf-8");
+  await q.setInputFiles("#file", { name: "first.json", mimeType: "application/json", buffer: Buffer.from(basic_text) });
+  await q.waitForFunction(() => document.title.startsWith("first "), null, { timeout: 30000 });
+  const f1 = await fname();
+  const dt = await q.evaluateHandle((t) => { const d = new DataTransfer(); d.items.add(new File([t], "dropped.json", { type: "application/json" })); return d; }, basic_text);
+  await q.dispatchEvent("#viewport", "drop", { dataTransfer: dt });
+  await q.waitForFunction(() => document.title.startsWith("dropped "), null, { timeout: 30000 });
+  const f2 = await fname();
+  await q.setInputFiles("#file", { name: "bad.json", mimeType: "application/json", buffer: Buffer.from('{"version": "0.1", "objects": 3}') });
+  await q.waitForFunction(() => document.getElementById("error").textContent.includes("SceneError"), null, { timeout: 30000 });
+  const f3 = await fname();
+  await q.selectOption("#examples", "basic");
+  await q.waitForFunction(() => document.title.startsWith("basic "), null, { timeout: 30000 });
+  const f4 = await fname();
+  labels_auto.file_name = { picked: f1, dropped: f2, failed: f3, example: f4 };
+  check(!f1.hidden && f1.text === "first.json" && !f2.hidden && f2.text === "dropped.json"
+    && !f3.hidden && f3.text === "dropped.json" && f3.title.startsWith("dropped ") && f4.hidden,
+    `file name: names the loaded file (pick, drop), kept on a failed load, hidden for an example (${JSON.stringify(labels_auto.file_name)})`);
+  check(qlogs.length === 0, `D93 heavy page: no page error (${qlogs.join("; ")})`);
+  await q.close();
 }
 
 const engine = { chromium: browser.version() };

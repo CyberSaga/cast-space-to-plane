@@ -4557,6 +4557,17 @@ and the hidden-run SVG groups (§5.1.8). Nothing an M4–M6 case needs lies beyo
   user). Hook `labels_auto` (read-only: `auto`, `pending`, `count`, `hint`). Tests: `web/test/toggles.test.ts` (4; web
   tests 214 → 218); `web/scripts/smoke.mjs` on fresh pages with a synthetic 7 × 7 / 8 × 8 box grid (no model file). No
   output byte, document, download, conformance case or warning code changes (docs/DECISIONS.md D93).
+- **[decision, implementation] (web, D93 review)** The D93 note's "a resting `quick` `<img>` reply is always followed by
+  its `final` DOM document" is amended: an `<img>` takes no CSS, and a heavy scene's `quick` `<img>` is written with the
+  layers checked at post time, so when `final` comes later than `OVERLAY_QUICK_HOLD_MS` it showed every label while 標籤
+  was already unchecked (5 copies of the character scene: ≈ 0.8 s, 23 082 labels). `apply_overlay` now gives
+  `Overlay.set_img` the text without the writer's `<g id="labels" …>…</g>` group (and its newline) whenever
+  `state.layersChecked` lacks `labels` (`toggles.ts::svg_without_group`, a string scan sharing `svg_label_count`'s group
+  bounds; byte-identical to the writer's text for the other layers). Still no core render; it also covers a drag
+  `<img>` request posted before the decision. Tests: `web/test/toggles.test.ts` (2; web tests 218 → 220);
+  `web/scripts/smoke.mjs` loads a synthetic 30 × 30 box grid on a fresh page and checks that at least one `<img>` was
+  shown and none shown with 標籤 unchecked has the group. No output byte, document, download, conformance case or
+  warning code changes.
 
 ### 5.5 M8 — STEP import (spec §9 row "STEP", spec §10 M8) — a loader, outside the core
 

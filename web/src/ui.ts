@@ -30,6 +30,8 @@ export interface Controls {
   canvas: HTMLCanvasElement;
   examplesSelect: HTMLSelectElement;
   fileInput: HTMLInputElement;
+  /** The loaded scene file's name next to 開啟場景… (hidden unless the scene came from a picked or dropped file). */
+  fileName: HTMLElement;
   focalInput: HTMLInputElement;
   focalOut: HTMLOutputElement;
   rollInput: HTMLInputElement;
@@ -91,6 +93,7 @@ export function controls(): Controls {
     canvas: $<HTMLCanvasElement>("gl"),
     examplesSelect: $<HTMLSelectElement>("examples"),
     fileInput: $<HTMLInputElement>("file"),
+    fileName: $<HTMLElement>("file-name"),
     focalInput: $<HTMLInputElement>("focal"),
     focalOut: $<HTMLOutputElement>("focal-out"),
     rollInput: $<HTMLInputElement>("roll"),

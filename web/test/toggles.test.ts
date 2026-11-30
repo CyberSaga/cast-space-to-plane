@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 import { LAYER_IDS, compose, load_scene, project_scene, shadow_geometry, write_svg } from "castplane";
 
-import { LABELS_AUTO_MAX, auto_labels, labels_auto_notice, svg_label_count } from "../src/toggles.js";
+import { LABELS_AUTO_MAX, auto_labels, labels_auto_notice, svg_label_count, svg_without_group } from "../src/toggles.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const raw = (path: string): unknown => JSON.parse(readFileSync(resolve(ROOT, path), "utf-8"));
@@ -81,4 +81,30 @@ test("D93 main.ts: a user toggle of 標籤 ends auto; load arms it; both reply p
   // the decision is CSS only: no core render from apply_labels_auto
   const fn = src.slice(src.indexOf("function apply_labels_auto("), src.indexOf("\nui.construction.addEventListener"));
   assert.ok(!fn.includes("request_render"), "apply_labels_auto requests no render");
+});
+
+test("D93 svg_without_group: drops the writer's labels group (and its newline) only; unchanged without it", () => {
+  const none = '<svg>\n<g id="objects"/>\n</svg>\n';
+  assert.equal(svg_without_group(none, "labels"), none);
+  assert.equal(svg_without_group('<svg>\n<g id="labels" font-size="2.2"/>\n</svg>\n', "labels"), "<svg>\n</svg>\n");
+  assert.equal(svg_without_group('<svg>\n<g id="horizon">\n<text x="1" y="2">VPx</text>\n</g>\n'
+    + '<g id="labels" fill="#444">\n<text x="1" y="2">v0</text>\n</g>\n</svg>\n', "labels"),
+  '<svg>\n<g id="horizon">\n<text x="1" y="2">VPx</text>\n</g>\n</svg>\n');
+  // on the writer's text: the same as writing the other layers only
+  const raw_grid = box_grid(7);
+  const scene = load_scene(raw_grid);
+  const doc = compose(scene, project_scene(scene, shadow_geometry(scene)), true);
+  const all = write_svg(doc, LAYER_IDS);
+  const stripped = svg_without_group(all, "labels");
+  assert.equal(svg_label_count(stripped), null);
+  assert.equal(stripped, write_svg(doc, LAYER_IDS.filter((id) => id !== "labels")));
+  const basic = load_scene(raw("examples/basic.json"));
+  const bdoc = compose(basic, project_scene(basic, shadow_geometry(basic)), true);
+  assert.equal(svg_without_group(write_svg(bdoc, LAYER_IDS), "labels"), write_svg(bdoc, LAYER_IDS.filter((id) => id !== "labels")));
+});
+
+test("D93 main.ts: an <img> shown while 標籤 is unchecked has its labels group dropped (apply_overlay)", () => {
+  const src = readFileSync(resolve(ROOT, "web", "src", "main.ts"), "utf-8");
+  const fn = src.slice(src.indexOf("function apply_overlay("), src.indexOf("function note_resting_dom("));
+  assert.match(fn, /overlay\.set_img\(state\.layersChecked\.has\("labels"\) \? svg : svg_without_group\(svg, "labels"\)\)/);
 });

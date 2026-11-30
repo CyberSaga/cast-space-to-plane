@@ -20,20 +20,6 @@
           <label class="file-button">開啟場景…<input id="file" type="file" accept=".json,application/json" /></label>
           <span id="file-name" hidden></span>
         </span>
-        <script>
-          // show the picked file's name; registered before main.ts, which clears the input after reading it
-          (() => {
-            const input = document.getElementById("file"), name = document.getElementById("file-name");
-            input.addEventListener("change", () => {
-              const f = input.files && input.files[0];
-              if (!f) return;
-              name.textContent = f.name;
-              name.title = f.name;
-              name.hidden = false;
-            });
-            document.getElementById("examples").addEventListener("change", () => { name.hidden = true; });
-          })();
-        </script>
         <details class="export-menu">
           <summary>匯出</summary>
           <div class="menu-items">
