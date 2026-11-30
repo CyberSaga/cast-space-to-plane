@@ -225,7 +225,11 @@ drag):
   (D79, spec-v0.2 §2.1):** at page start `horizon`, `objects`, `form_shadow`, `cast_shadow`, `labels` and *Hidden
   lines* are checked, and `construction` (with its mirror 作圖線) and *3D view* are unchecked (the canvas is hidden
   from the first frame); a scene or example load keeps whatever you set and no longer reads `output.layers` or
-  `output.hidden_lines`. The *Hidden lines* checkbox (contract §5.4.10, phase 2) is passed as `hidden_lines` to
+  `output.hidden_lines`. **`labels` starts auto (D93):** until you toggle 標籤 yourself, each load checks it iff the
+  scene's first full reply has at most `LABELS_AUTO_MAX` = 200 labels (`src/toggles.ts`; the bundled examples have
+  16–32, the 19-mesh character scene 4 618), decided before that reply is shown and with no extra render; a load that
+  leaves it off says so in the drawing pane's hint line. Your first toggle ends auto for the page session, and your
+  choice is then kept across loads like the other layers'. The *Hidden lines* checkbox (contract §5.4.10, phase 2) is passed as `hidden_lines` to
   `compose`; the *Hidden style* select (`dashed` / `omit`, §5.1.8; enabled iff *Hidden lines* is checked) is
   initialised from `output.hidden_style` and passed to `write_svg`. During a drag the frames are composed with hidden lines off and, with two or more lights,
   `project_scene(..., umbra = false)` (§5.4.11 allows both: each switch-off document is a contract document); the

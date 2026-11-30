@@ -71,7 +71,7 @@ import { arrowScreenVector, clone, equation, sync } from "./rig.js";
 import type { RigState, RingGrab, ViewName } from "./rig.js";
 import { build_scene3d, built_in_world, display_matrix, set_object_matrix } from "./scene3d.js";
 import { Stage3D, letterbox, set_gl_draw } from "./stage.js";
-import { initial_toggles } from "./toggles.js";
+import { auto_labels, initial_toggles, labels_auto_notice, svg_label_count } from "./toggles.js";
 import {
   $, WarningsTable, build_layer_boxes, controls, describe_error, fill_examples, fill_object_select, fill_quick_equations,
   object_centre_text, save, set_error_panel, set_lines, set_rig_controls, status_text, umbra_count,
@@ -79,7 +79,8 @@ import {
 
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 
-/** The page's view toggles at start (layers, hidden lines, 3D view); scene loads never reset them. */
+/** The page's view toggles at start (layers, hidden lines, 3D view); scene loads never reset them, except the labels
+ * layer while it is still auto (D93, `apply_labels_auto`). */
 const TOGGLES = initial_toggles(LAYER_IDS);
 
 interface FrameRecord {
@@ -197,6 +198,7 @@ canvas.classList.toggle("hidden", !view3d.checked); // hidden from the first fra
 ui.construction.checked = state.layersChecked.has("construction");
 overlay.set_hidden_layers(state.layersChecked);
 const layerBoxes = build_layer_boxes(ui.layersBox, LAYER_IDS, state.layersChecked, (id, checked) => {
+  if (id === "labels") end_labels_auto(); // D93: the user's own toggle ends auto for the page session
   if (checked) state.layersChecked.add(id);
   else state.layersChecked.delete(id);
   overlay.set_hidden_layers(state.layersChecked);
@@ -206,6 +208,50 @@ const layerBoxes = build_layer_boxes(ui.layersBox, LAYER_IDS, state.layersChecke
   if (overlay.mode === "img") request_render();
   else observer_refresh(true);
 });
+// D93 (toggles.ts): the labels layer is "auto" until the user toggles its checkbox; each load then decides it from the
+// first reply whose SVG carries the labels group (before that reply is shown), and a load that leaves it off says so
+// in the drawing pane's hint line (#drop-hint), whose own text comes back otherwise
+const dropHint = $("drop-hint");
+const DROP_HINT_TEXT = dropHint.textContent ?? "";
+/** D93: true until the user toggles the 標籤 checkbox (page session). */
+let labels_auto = true;
+/** D93: the loaded scene's auto decision is still to be made (set by `load` while auto). */
+let labels_auto_pending = false;
+/** D93: the label count of the last auto decision (null: none yet, or auto ended). */
+let labels_auto_count: number | null = null;
+
+function set_drop_hint(text: string | null): void {
+  dropHint.textContent = text ?? DROP_HINT_TEXT;
+  dropHint.classList.toggle("labels-auto", text !== null);
+}
+
+function end_labels_auto(): void {
+  if (!labels_auto) return;
+  labels_auto = false;
+  labels_auto_pending = false;
+  labels_auto_count = null;
+  set_drop_hint(null);
+}
+
+/** D93: make the pending auto decision from `svg` (a reply's writer text) before it is shown; no core render (the
+ * DOM overlay hides the layer with CSS). Returns whether the labels checkbox changed. */
+function apply_labels_auto(svg: string): boolean {
+  if (!labels_auto_pending) return false;
+  const count = svg_label_count(svg);
+  if (count === null) return false; // an <img> subset without the labels group: wait for a reply that has it
+  labels_auto_pending = false;
+  labels_auto_count = count;
+  const on = auto_labels(count);
+  set_drop_hint(on ? null : labels_auto_notice(count));
+  const box = layerBoxes.get("labels");
+  if (box === undefined || box.checked === on) return false;
+  box.checked = on;
+  if (on) state.layersChecked.add("labels");
+  else state.layersChecked.delete("labels");
+  overlay.set_hidden_layers(state.layersChecked); // the drawing on the frame has no labels (line_art): unchanged
+  return true;
+}
+
 ui.construction.addEventListener("change", () => {
   const box = layerBoxes.get("construction");
   if (box === undefined || box.checked === ui.construction.checked) return;
@@ -306,6 +352,8 @@ function load(name: string, make: () => Scene, colours: Map<string, number>, gro
   // the layer, "Hidden lines" and "3D view" checkboxes are page-level (toggles.ts): the scene's output.layers and
   // output.hidden_lines do not reset them; the hidden style still comes from the scene
   hiddenStyle.value = scene.output.hidden_style ?? "dashed";
+  // D93: while the labels layer is auto, the new scene's first reply with the labels group decides it
+  labels_auto_pending = labels_auto;
   sync_controls();
   sync_object_panel(true);
   layout();
@@ -1432,6 +1480,10 @@ function apply_reply(r: RenderedReply, info: RequestInfo): void {
   if (state.scene === null || state.plane === null) return;
   const img = info.img || (r.phase === "quick" && r.img);
   if (r.img || r.svg.length > IMG_MODE_THRESHOLD) overlay_long = true;
+  // D93: decided before this reply is shown. An <img> reply (a subset of the checked layers) that carried the labels
+  // auto turns off needs no render of its own: a resting `quick` one is followed by its `final` DOM document (CSS
+  // hides the layer), a drag one by the next drag request, written without them
+  apply_labels_auto(r.svg);
   const t1 = performance.now();
   let shown: boolean;
   try {
@@ -1595,6 +1647,7 @@ function frame_sync(drag_step = false): boolean {
     show_error(describe_error(e));
     return false;
   }
+  apply_labels_auto(svg); // D93, before the overlay shows it
   const t1 = performance.now();
   apply_overlay(svg, img_mode);
   const t2 = performance.now();
@@ -1672,6 +1725,11 @@ function settle(): boolean {
   get overlay_filling() { return overlay.filling; },
   /** D92: whether the drawing pane's loading indicator is on (read-only; the CSS shows it only after a delay). */
   get loading_active() { return loading_on; },
+  /** D93: the labels layer's auto state (read-only): `auto` until the user toggles 標籤, `pending` until the loaded
+   * scene's decision, `count` the label count of the last decision, `hint` the drawing pane's hint line. */
+  get labels_auto() {
+    return { auto: labels_auto, pending: labels_auto_pending, count: labels_auto_count, hint: dropHint.textContent ?? "" };
+  },
   get timings() { return { ...state.timings }; },
   get camera() { return state.plane === null ? null : state.plane.block(); },
   /** M10: the rig and what is derived from it (read-only), the pivot selection, the undo depth, the readouts. */

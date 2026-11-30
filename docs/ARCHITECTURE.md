@@ -4541,6 +4541,22 @@ and the hidden-run SVG groups (§5.1.8). Nothing an M4–M6 case needs lies beyo
   flag). The D92 note's "shows it for those frames" is amended: a synchronous frame blocks painting, so the indicator
   cannot appear during it. Reproduction of (1): no `Worker`, `benchmarks/scenes/benchmark_100.json`, 40 frames of
   `input` on the roll slider.
+- **[decision, implementation] (web, D93) The `labels` layer's default follows the scene's label count until the user
+  toggles it.** The page-level toggle rule of §5.4.10 (D79, `web/src/toggles.ts`) is amended for `labels` only: it
+  starts "auto", and while auto each successful `load` (example, file, drop) arms a pending decision that the scene's
+  first reply carrying the writer's `<g id="labels">` group settles before that reply is shown (`apply_reply` before
+  `show_or_wait`, `frame_sync` before `apply_overlay`): the layer is checked iff `toggles.ts::svg_label_count(svg)` (the
+  group's `<text>` elements; null for an `<img>` subset without the group, which waits for a later reply) is at most
+  `LABELS_AUTO_MAX = 200` (`auto_labels`). The decision changes the checkbox, `state.layersChecked` and the overlay's
+  `hide-labels` class only: no core render (a resting `quick` `<img>` reply is always followed by its `final` DOM
+  document, a drag `<img>` by the next drag request; `line_art` has no labels). When it turns the layer off, the drawing
+  pane's hint line `#drop-hint` reads `toggles.ts::labels_auto_notice(N)` until a later auto decision checks it or the
+  user toggles 標籤. The user's first change event on the 標籤 checkbox ends auto for the page session; from then on the
+  layer follows the unchanged D79 rule. Measured at the scene camera: bundled examples 16–32 labels, conformance cases
+  at most 121, the 19-mesh character scene 4 618 (one render request for its load, as with labels unchecked by the
+  user). Hook `labels_auto` (read-only: `auto`, `pending`, `count`, `hint`). Tests: `web/test/toggles.test.ts` (4; web
+  tests 214 → 218); `web/scripts/smoke.mjs` on fresh pages with a synthetic 7 × 7 / 8 × 8 box grid (no model file). No
+  output byte, document, download, conformance case or warning code changes (docs/DECISIONS.md D93).
 
 ### 5.5 M8 — STEP import (spec §9 row "STEP", spec §10 M8) — a loader, outside the core
 
