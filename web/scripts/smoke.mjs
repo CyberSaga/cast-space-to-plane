@@ -844,7 +844,8 @@ if (sceneFile) {
     return best;
   }, [(c0[0] + c1[0]) / 2, (c0[1] + c1[1]) / 2]);
   observer.below_ground = { frame_bottom_mid_blue_minus_red: blue };
-  check(blue > 50, `frame below the ground: the frame's bottom edge is drawn (blue − red ${blue})`);
+  // the frame colour is the muted 0x5b7bb0 (blue − red 85 at full coverage; the ground and background are near 0)
+  check(blue > 25, `frame below the ground: the frame's bottom edge is drawn (blue − red ${blue})`);
   await page.evaluate(() => window.castplane_web.set_observer(false));
   await page.evaluate(() => window.castplane_web.set_hidden(true));
 }
