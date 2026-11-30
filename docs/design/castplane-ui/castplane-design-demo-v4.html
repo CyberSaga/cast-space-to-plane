@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>castplane 設計語言示範 v4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Huninn&family=Nunito:wght@500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #F8F5EF;
+  --desk: #F1ECE4;
+  --card: #FFFDF9;
+  --paper: #FFFFFF;
+  --ink: #4A4340;
+  --primary: #6B5D54;
+  --on-line: #8C7B6B;
+  --soft-c: #DDD3C8;
+  --line-soft: 1px solid var(--soft-c);
+  --text-2: #6E635D;
+  --accent: #6F6699;
+  --accent-tint: #F1E7D8;
+  --lamp: #E2BE84;
+  --warn: #A8562F;
+  --warn-bg: #FBEFE6;
+  --err: #B4474F;
+  --err-bg: #FBECEC;
+  --line-c: #9A8B7E;
+  --shade: #E9E1D7;
+  --shade-ctl: #DED4C8;
+  --hover: #F5EFE6;
+  --primary-hover: #7A6C62;
+  --hair: rgb(125 104 92 / .3);
+
+  --line: 1px solid var(--line-c);
+  --sh-panel: 3px 4px 0 var(--shade);
+  --sh-btn: 1px 2px 0 var(--shade-ctl);
+  --sh-toggle: none;
+  --sh-primary: 1px 2px 0 var(--shade-ctl);
+  --sh-well: inset 3px 4px 0 rgb(125 104 92 / .07);
+  --sh-thumb: 1px 2px 0 var(--shade-ctl);
+
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
+  --r-panel: 14px; --r-card: 10px; --r-ctl: 10px; --r-pill: 999px; --r-paper: 2px;
+
+  --f-head: "Huninn", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  --f-body: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  --f-num: "Nunito", "PingFang TC", "Noto Sans TC", sans-serif;
+  --f-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --pad: 16px;
+  --gap: 16px;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 400 13px/1.5 var(--f-body);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, p { margin: 0; }
+.brand { font: 400 20px/1.2 var(--f-head); letter-spacing: .06em; }
+.title { font: 400 15px/1.4 var(--f-head); letter-spacing: .06em; }
+.help { font-size: 12px; line-height: 1.5; color: var(--text-2); }
+.num { font-family: var(--f-num); font-weight: 500; font-size: 13px; font-variant-numeric: tabular-nums; }
+label { font-weight: 500; }
+
+/* ---------- controls ---------- */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn, .toggle, .chip, select, input[type=text] {
+  font: 400 13px/1.5 var(--f-body); color: var(--ink);
+}
+.btn, .toggle, .chip {
+  cursor: pointer; transition: transform 120ms, box-shadow 120ms, background-color 120ms, border-color 120ms;
+}
+.btn {
+  min-height: 34px; padding: 4px 14px; border-radius: var(--r-ctl);
+  background: var(--card); border: var(--line); box-shadow: var(--sh-btn); font-weight: 500;
+}
+.btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: var(--sh-primary); }
+.btn:hover, .btn.is-hover { background: var(--hover); }
+.btn.primary:hover, .btn.primary.is-hover { background: var(--primary-hover); }
+.btn:active, .btn.is-active { transform: translate(1px,2px); box-shadow: none; }
+.btn.primary:active, .btn.primary.is-active { background: var(--primary); transform: translate(1px,2px); box-shadow: none; }
+.btn.is-focus, .toggle.is-focus, .chip.is-focus, input.is-focus, select.is-focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn[disabled] { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn[disabled]:not(.primary) { background: var(--card); }
+.btn.primary[disabled] { background: var(--primary); }
+
+.toggle, .chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 3px 12px;
+  border-radius: var(--r-pill); background: var(--card); border: var(--line); box-shadow: var(--sh-toggle); font-weight: 500; color: var(--ink);
+}
+/* the lamp dot always reserves its space, so on/off never shifts layout */
+.toggle::before, .chip.layer::before {
+  content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--lamp);
+  box-shadow: 0 0 0 1px var(--line-c); opacity: 0; transition: opacity 120ms;
+}
+.toggle[aria-pressed=true], .chip.layer[aria-pressed=true] { background: var(--accent-tint); border-color: var(--on-line); }
+.toggle[aria-pressed=true]::before, .chip.layer[aria-pressed=true]::before { opacity: 1; }
+.toggle:not([aria-pressed=true])::before, .chip.layer:not([aria-pressed=true])::before { background: transparent; box-shadow: 0 0 0 1px var(--hair); opacity: 1; }
+.toggle:hover, .chip:hover, .toggle.is-hover, .chip.is-hover { background: var(--hover); }
+.toggle[aria-pressed=true]:hover, .chip.layer[aria-pressed=true]:hover { background: var(--accent-tint); }
+.chip { min-height: 28px; padding: 2px 10px; font-family: var(--f-num); font-weight: 500; font-size: 12px; }
+
+input[type=text], select {
+  min-height: 34px; padding: 4px 10px; border-radius: var(--r-ctl); background: var(--paper);
+  border: var(--line); box-shadow: var(--sh-btn);
+}
+select { padding-right: 8px; background: var(--card); cursor: pointer; }
+select:hover { background: var(--hover); }
+input[type=text].mono { font-family: var(--f-mono); font-size: 12.5px; }
+input[type=text].angle { width: 64px; font-family: var(--f-num); font-weight: 500; font-variant-numeric: tabular-nums; }
+input[type=text]:hover { background: var(--hover); }
+.field { display: inline-flex; align-items: center; gap: 8px; }
+
+input[type=range] {
+  --p: 50%; -webkit-appearance: none; appearance: none; background: transparent; width: 140px; height: 22px; margin: 0; cursor: pointer;
+}
+input[type=range]::-webkit-slider-runnable-track {
+  height: 4px;
+  background: linear-gradient(to right, var(--primary) 0 var(--p), rgb(125 104 92 / .3) var(--p) 100%);
+}
+input[type=range]::-moz-range-track { height: 4px; background: rgb(125 104 92 / .3); }
+input[type=range]::-moz-range-progress { height: 4px; background: var(--primary); }
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%;
+  background: var(--card); border: var(--line); box-shadow: var(--sh-thumb);
+}
+input[type=range]::-moz-range-thumb {
+  box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: var(--card); border: var(--line); box-shadow: var(--sh-thumb);
+}
+
+/* ---------- surfaces ---------- */
+.panel { background: var(--card); border: var(--line-soft); border-radius: var(--r-panel); box-shadow: var(--sh-panel); padding: var(--pad); }
+.well { background: var(--desk); border: var(--line-soft); border-radius: var(--r-panel); box-shadow: var(--sh-well); padding: var(--pad); position: relative; min-width: 0; }
+.card { background: var(--bg); border: var(--line-soft); border-radius: var(--r-card); padding: 12px; }
+
+.mock { padding: var(--gap) calc(var(--gap) + 3px) calc(var(--gap) + 4px) var(--gap); display: flex; flex-direction: column; gap: var(--gap); max-width: 1680px; margin: 0 auto; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.toolbar .brand { margin-right: 8px; }
+.group { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 8px; }
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--gap); align-items: start; }
+.work { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+.panes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+.well .cap { position: absolute; left: 20px; bottom: 14px; right: 20px; font-size: 12px; color: var(--text-2); pointer-events: none; }
+.well svg { display: block; width: 100%; height: auto; }
+.paper { background: var(--paper); border: var(--line-soft); box-shadow: var(--sh-panel); border-radius: var(--r-paper); margin: 0 3px 4px 0; }
+.well-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 14px; min-height: 30px; }
+.well-head .capt { font-size: 12px; color: var(--text-2); }
+.well.draw { display: flex; flex-direction: column; }
+.well.obs { padding-bottom: 44px; }
+.ctl { display: flex; flex-direction: column; gap: 16px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.row.tight { gap: 12px 10px; }
+.obj-card { display: flex; flex-direction: column; gap: 12px; }
+
+.side { display: flex; flex-direction: column; gap: 16px; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin-top: 8px; }
+.kv dt { color: var(--text-2); }
+.kv dd { margin: 0; text-align: right; }
+.notice { border-radius: var(--r-card); padding: 10px 12px; font-size: 12px; line-height: 1.5; margin-top: 12px; border: 1.5px solid currentColor; }
+.notice.warn { background: var(--warn-bg); color: var(--warn); }
+.notice.err { background: var(--err-bg); color: var(--err); }
+.notice b { font-weight: 500; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+th { text-align: left; font-weight: 500; color: var(--text-2); padding: 4px 8px 6px 0; border-bottom: var(--line); }
+td { padding: 6px 8px 6px 0; vertical-align: top; border-bottom: 1px solid var(--hair); }
+tr:last-child td { border-bottom: 0; }
+td.code { font-family: var(--f-num); font-weight: 500; }
+
+/* ---------- design system ---------- */
+.ds { max-width: 1200px; margin: 0 auto; padding: 48px 20px 72px 16px; display: flex; flex-direction: column; gap: var(--gap); }
+.ds h1 { font: 400 20px/1.2 var(--f-head); letter-spacing: .06em; }
+.ds .lead { color: var(--text-2); margin: 8px 0 16px; max-width: 60ch; }
+.sub { font: 400 15px/1.4 var(--f-head); letter-spacing: .06em; margin-bottom: 12px; }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
+.sw { background: var(--card); border: var(--line-soft); border-radius: var(--r-card); overflow: hidden; }
+.sw i { display: block; height: 52px; border-bottom: var(--line-soft); }
+.sw div { padding: 8px 12px 10px; }
+.sw b { display: block; font-weight: 500; }
+.sw span { font-family: var(--f-num); font-weight: 500; font-size: 12px; color: var(--text-2); }
+.type-row { display: grid; grid-template-columns: 160px 1fr; gap: 8px 16px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--hair); }
+.type-row:last-child { border: 0; }
+.type-row small { color: var(--text-2); font-size: 12px; }
+.radii { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-end; padding: 0 0 4px; }
+.rad { text-align: center; font-size: 12px; color: var(--text-2); }
+.rad i { display: block; width: 88px; height: 64px; background: var(--card); border: var(--line); margin-bottom: 8px; }
+.shadows { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 24px; }
+.shbox { height: 88px; border-radius: var(--r-card); border: var(--line); background: var(--card); display: flex; align-items: flex-end; padding: 10px 12px; font-size: 12px; color: var(--text-2); }
+.shbox.pr { background: var(--primary); color: #fff; border-color: var(--primary); }
+.shwell { background: var(--desk); }
+.states { display: grid; grid-template-columns: 110px repeat(5, minmax(0, 1fr)); gap: 20px 16px; align-items: center; }
+.states .h { font-size: 12px; color: var(--text-2); font-weight: 500; }
+.states > div { min-width: 0; }
+.scroll-x { overflow-x: auto; padding: 8px 12px 12px 8px; margin: -8px -12px -12px -8px; }
+
+@media (max-width: 880px) {
+  .main { grid-template-columns: minmax(0, 1fr); }
+  .panes { grid-template-columns: minmax(0, 1fr); }
+  :root { --pad: 12px; }
+  .type-row { grid-template-columns: 1fr; }
+  .states { min-width: 640px; }
+  input[type=text].mono { width: 100%; }
+  .group.eq { width: 100%; }
+  .group.eq .eqinput { flex: 1 1 160px; min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn, .toggle, .chip { transition: background-color 120ms, border-color 120ms; }
+  .btn:hover, .btn.is-hover, .btn:active, .btn.is-active,
+  .btn.primary:hover, .btn.primary.is-hover, .btn.primary:active, .btn.primary.is-active { transform: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="mock">
+  <!-- 工具列 -->
+  <header class="panel toolbar" aria-label="工具列">
+    <span class="brand">castplane</span>
+    <div class="group eq">
+      <label for="equation">平面</label>
+      <input id="equation" class="mono eqinput" type="text" value="z = 0" spellcheck="false" autocomplete="off" size="22">
+      <button class="btn primary" type="button">套用</button>
+      <span class="group" style="gap:8px" aria-label="快速方程式">
+        <button class="chip" type="button">z = 0</button>
+        <button class="chip" type="button">x = 0</button>
+        <button class="chip" type="button">y = 0</button>
+      </span>
+    </div>
+    <div class="group">
+      <button class="btn" type="button">復原</button>
+      <button class="btn" type="button">重設</button>
+    </div>
+    <label class="field">範例
+      <select><option>牆與地面</option><option>單一方塊</option><option>階梯</option></select>
+    </label>
+    <div class="group" aria-label="圖層">
+      <button class="chip layer" type="button" aria-pressed="true">物體</button>
+      <button class="chip layer" type="button" aria-pressed="true">陰影</button>
+      <button class="chip layer" type="button" aria-pressed="false">光源</button>
+      <button class="chip layer" type="button" aria-pressed="true">作圖線</button>
+    </div>
+    <div class="group">
+      <button class="btn primary" type="button">下載 SVG</button>
+      <button class="btn" type="button">下載 JSON</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="work">
+      <div class="panes">
+        <section class="well obs" aria-label="旁觀視角">
+          <svg viewBox="0 0 400 300" role="img" aria-label="旁觀視角示意：板子、視點、光源與方塊">
+            <polygon points="70,230 250,230 330,190 150,190" fill="#FFFFFF" fill-opacity=".7" stroke="#4A4340" stroke-width="1.2"/>
+            <polygon points="150,120 230,120 270,100 190,100" fill="#FFFFFF" fill-opacity=".6" stroke="#4A4340" stroke-width="1.2"/>
+            <polygon points="120,200 170,200 170,170 120,170" fill="#F1ECE4" stroke="#4A4340" stroke-width="1.5"/>
+            <polygon points="170,200 195,188 195,158 170,170" fill="#E4D8CF" stroke="#4A4340" stroke-width="1.5"/>
+            <polygon points="120,170 170,170 195,158 145,158" fill="#FFFDF9" stroke="#4A4340" stroke-width="1.5"/>
+            <polygon points="170,200 195,188 262,214 237,226 195,213" fill="#4A4340" fill-opacity=".22" stroke="none"/>
+            <circle cx="60" cy="60" r="9" fill="#E2BE84" stroke="#4A4340" stroke-width="1.5"/>
+            <g stroke="#4A4340" stroke-width="1.5" stroke-linecap="round"><path d="M60 42v-6M60 78v6M42 60h-6M78 60h6M47 47l-4-4M73 73l4 4M73 47l4-4M47 73l-4 4"/></g>
+            <path d="M68 66L140 160" stroke="#4A4340" stroke-width="1.2" stroke-dasharray="4 4"/>
+            <circle cx="330" cy="70" r="5" fill="#4A4340"/>
+            <path d="M330 70L240 195" stroke="#4A4340" stroke-opacity=".6" stroke-dasharray="3 4"/>
+            <circle cx="290" cy="210" r="14" fill="none" stroke="#E88A2E" stroke-width="3"/>
+            <line x1="210" y1="208" x2="210" y2="140" stroke="#3B7FD6" stroke-width="3"/>
+            <polygon points="210,128 203,142 217,142" fill="#3B7FD6"/>
+          </svg>
+          <div class="cap">旁觀視角 · 拖橘色圓環＝方向 · 拖藍色箭頭尖端＝板子距離</div>
+        </section>
+        <section class="well draw" aria-label="作圖畫面">
+          <div class="well-head">
+            <span class="capt">作圖畫面</span>
+            <button class="toggle" type="button" aria-pressed="false" title="只看作圖畫面（Esc 返回）">預覽</button>
+          </div>
+          <div class="paper">
+            <svg viewBox="0 0 400 300" role="img" aria-label="作圖畫面：方塊與落在地面的陰影">
+              <line x1="0" y1="110" x2="400" y2="110" stroke="#4A4340" stroke-opacity=".45" stroke-width="1" stroke-dasharray="6 4"/>
+              <polygon points="150,230 230,230 230,160 150,160" fill="none" stroke="#4A4340" stroke-width="1.6"/>
+              <polygon points="230,230 270,210 270,140 230,160" fill="none" stroke="#4A4340" stroke-width="1.6"/>
+              <polygon points="150,160 230,160 270,140 190,140" fill="none" stroke="#4A4340" stroke-width="1.6"/>
+              <polygon points="230,230 270,210 350,248 310,268 262,252" fill="#4A4340" fill-opacity=".25" stroke="#4A4340" stroke-width="1.2"/>
+              <g stroke="#4A4340" stroke-opacity=".5" stroke-width=".8" stroke-dasharray="3 3">
+                <line x1="190" y1="140" x2="310" y2="268"/><line x1="270" y1="140" x2="350" y2="248"/>
+                <line x1="150" y1="160" x2="262" y2="252"/>
+              </g>
+              <circle cx="60" cy="40" r="3" fill="#4A4340"/>
+              <line x1="30" y1="230" x2="390" y2="230" stroke="#4A4340" stroke-opacity=".35" stroke-width=".8"/>
+            </svg>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel ctl" aria-label="平面模式控制">
+        <div class="row">
+          <button class="toggle" type="button" aria-pressed="true">吸附</button>
+          <button class="toggle" type="button" aria-pressed="false">作圖線</button>
+          <button class="toggle" type="button" aria-pressed="true">視線</button>
+          <button class="toggle" type="button" aria-pressed="true">板子</button>
+          <button class="toggle" type="button" aria-pressed="true">鎖水平</button>
+          <label class="field">旋轉中心
+            <select><option>場景中心</option><option>點選物體</option></select>
+          </label>
+        </div>
+        <div class="row" style="gap:12px 24px">
+          <label class="field">焦距 <input type="range" min="0" max="100" value="42" data-out="o1"> <output id="o1" class="num">42.0</output></label>
+          <label class="field">D <input type="range" min="5" max="120" value="62" data-out="o2"> <output id="o2" class="num">6.2</output></label>
+          <label class="field">滾轉 <input type="range" min="-180" max="180" value="0" data-out="o3"> <output id="o3" class="num">0°</output></label>
+        </div>
+        <div class="row tight" aria-label="視角">
+          <button class="btn" type="button">前</button><button class="btn" type="button">後</button>
+          <button class="btn" type="button">左</button><button class="btn" type="button">右</button>
+          <button class="btn" type="button">上</button><button class="btn" type="button">下</button>
+        </div>
+        <div class="card obj-card" role="group" aria-label="物體">
+          <div class="row">
+            <label class="field">物體 <select><option>方塊 A</option><option>方塊 B</option></select></label>
+            <label class="field">rx <input class="angle" type="text" value="0.0"> °</label>
+            <label class="field">ry <input class="angle" type="text" value="0.0"> °</label>
+            <label class="field">rz <input class="angle" type="text" value="30.0"> °</label>
+          </div>
+          <div class="row tight">
+            <button class="btn primary" type="button">套用</button>
+            <button class="btn" type="button">還原此物體</button>
+            <button class="btn" type="button" title="沿地面法線平移物體，使它剛好落在地面上">落地</button>
+          </div>
+          <p class="help">已選取：方塊 A　·　中心 (0.0, 0.0, 0.5)</p>
+        </div>
+      </section>
+    </div>
+
+    <aside class="panel side" aria-label="狀態">
+      <div>
+        <h2 class="title">狀態</h2>
+        <dl class="kv">
+          <dt>場景</dt><dd>牆與地面</dd>
+          <dt>物體</dt><dd class="num">2</dd>
+          <dt>陰影多邊形</dt><dd class="num">14</dd>
+          <dt>重繪耗時</dt><dd class="num">38.2 ms</dd>
+        </dl>
+        <div class="notice warn" role="status"><b>注意：</b>方塊 B 與地面接觸，陰影邊界已合併。</div>
+        <div class="notice err" role="alert"><b>錯誤：</b>平面方程式無法解析，請輸入如 z = 0 的格式。</div>
+      </div>
+      <div>
+        <h2 class="title">警告</h2>
+        <table>
+          <thead><tr><th>代碼</th><th>物體</th><th>說明</th></tr></thead>
+          <tbody>
+            <tr><td class="code">W07</td><td class="num">box_b</td><td>接觸面退化，已略過</td></tr>
+            <tr><td class="code">W12</td><td class="num">wall</td><td>陰影延伸至無窮遠</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="help">作圖畫面只供檢視，在上面拖動或捲動不會改變任何東西。要移動板子，在左側旁觀視角拖橘色圓環（方向）或藍色箭頭尖端（板子距離）；拖動時按住 Alt 暫停吸附。按「預覽」只看作圖畫面，再按「返回編輯」或 Esc 回來。</p>
+    </aside>
+  </div>
+</div>
+
+<!-- ================= 設計系統 ================= -->
+<main class="ds">
+  <section class="panel">
+    <h1>設計系統</h1>
+    <p class="lead">一張貼在桌上的剪紙。燈在左上，紙是燕麥白，面板只有一圈很淡的邊和一道淺淺的紙影；只有能按的東西才有清楚的細線。顏色只用一個暖褐色系，圓角放大，讓眼睛可以休息。</p>
+    <h2 class="sub">色彩</h2>
+    <div class="swatches">
+      <div class="sw"><i style="background:#F8F5EF"></i><div><b>頁面底</b><span>#F8F5EF</span></div></div>
+      <div class="sw"><i style="background:#F1ECE4"></i><div><b>書桌（凹槽）</b><span>#F1ECE4</span></div></div>
+      <div class="sw"><i style="background:#FFFDF9"></i><div><b>卡片</b><span>#FFFDF9</span></div></div>
+      <div class="sw"><i style="background:#FFFFFF"></i><div><b>描圖紙</b><span>#FFFFFF</span></div></div>
+      <div class="sw"><i style="background:#4A4340"></i><div><b>墨色（字）</b><span>#4A4340</span></div></div>
+      <div class="sw"><i style="background:#9A8B7E"></i><div><b>控制項描邊</b><span>#9A8B7E</span></div></div>
+      <div class="sw"><i style="background:#E9E1D7"></i><div><b>面板影</b><span>#E9E1D7</span></div></div>
+      <div class="sw"><i style="background:#DED4C8"></i><div><b>控制項影</b><span>#DED4C8</span></div></div>
+      <div class="sw"><i style="background:#F5EFE6"></i><div><b>懸停底</b><span>#F5EFE6</span></div></div>
+      <div class="sw"><i style="background:#6B5D54"></i><div><b>主要按鈕</b><span>#6B5D54</span></div></div>
+      <div class="sw"><i style="background:#DDD3C8"></i><div><b>面板描邊</b><span>#DDD3C8</span></div></div>
+      <div class="sw"><i style="background:#6E635D"></i><div><b>次要文字</b><span>#6E635D</span></div></div>
+      <div class="sw"><i style="background:#6F6699"></i><div><b>陰影紫（只用於對焦框）</b><span>#6F6699</span></div></div>
+      <div class="sw"><i style="background:#F1E7D8"></i><div><b>開啟底</b><span>#F1E7D8</span></div></div>
+      <div class="sw"><i style="background:#E2BE84"></i><div><b>燈黃（僅小圓點）</b><span>#E2BE84</span></div></div>
+      <div class="sw"><i style="background:#FBEFE6"></i><div><b>警告底</b><span>#FBEFE6</span></div></div>
+      <div class="sw"><i style="background:#A8562F"></i><div><b>警告文字與線</b><span>#A8562F</span></div></div>
+      <div class="sw"><i style="background:#FBECEC"></i><div><b>錯誤底</b><span>#FBECEC</span></div></div>
+      <div class="sw"><i style="background:#B4474F"></i><div><b>錯誤文字與線</b><span>#B4474F</span></div></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 class="sub">字級</h2>
+    <div class="type-row"><small>品牌　20 / 1.2 · 400 · 字距 0.06em</small><span class="brand">castplane 描圖桌</span></div>
+    <div class="type-row"><small>區塊標題　15 / 1.4 · 400 · 字距 0.06em</small><span class="title">警告與狀態</span></div>
+    <div class="type-row"><small>內文　13 / 1.5 · 400</small><span>陰影一律落在右下方，投影線由光源穿過物體頂點，交於地面。</span></div>
+    <div class="type-row"><small>標籤　13 / 1.5 · 500</small><label>焦距</label></div>
+    <div class="type-row"><small>輔助文字　12 / 1.5</small><span class="help">作圖畫面只供檢視，在上面拖動不會改變任何東西。</span></div>
+    <div class="type-row"><small>數值　Nunito 13 · 500</small><span class="num">0123456789　42.0　−180°　38.2 ms</span></div>
+    <div class="type-row"><small>方程式　等寬</small><span style="font-family:var(--f-mono);font-size:12.5px">0.3x + 0.5y + z = 1.25</span></div>
+  </section>
+
+  <section class="panel">
+    <h2 class="sub">圓角階層</h2>
+    <div class="radii">
+      <div class="rad"><i style="border-radius:14px"></i>面板 14</div>
+      <div class="rad"><i style="border-radius:10px"></i>內部卡片 10</div>
+      <div class="rad"><i style="border-radius:10px"></i>按鈕／輸入／選單 10</div>
+      <div class="rad"><i style="border-radius:999px"></i>切換鈕、膠囊 999</div>
+      <div class="rad"><i style="border-radius:2px"></i>描圖紙 2</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 class="sub">陰影（零模糊）</h2>
+    <div class="well shwell" style="padding:24px">
+      <div class="shadows">
+        <div class="shbox" style="box-shadow:var(--sh-panel)">面板 3 4</div>
+        <div class="shbox" style="box-shadow:var(--sh-btn)">按鈕／輸入 1 2</div>
+        <div class="shbox pr" style="box-shadow:var(--sh-primary)">主要按鈕 1 2</div>
+        <div class="shbox" style="box-shadow:var(--sh-toggle);border-radius:999px">切換鈕 無影</div>
+        <div class="shbox" style="box-shadow:none">按下 無影</div>
+        <div class="shbox" style="box-shadow:var(--sh-well);background:var(--desk)">凹槽 inset 3 4</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 class="sub">元件狀態</h2>
+    <div class="scroll-x">
+    <div class="states">
+      <span></span><span class="h">一般</span><span class="h">懸停</span><span class="h">按下</span><span class="h">對焦</span><span class="h">停用／開啟</span>
+
+      <span class="h">主要按鈕</span>
+      <div><button class="btn primary" type="button">套用</button></div>
+      <div><button class="btn primary is-hover" type="button">套用</button></div>
+      <div><button class="btn primary is-active" type="button">套用</button></div>
+      <div><button class="btn primary is-focus" type="button">套用</button></div>
+      <div><button class="btn primary" type="button" disabled>套用</button></div>
+
+      <span class="h">次要按鈕</span>
+      <div><button class="btn" type="button">復原</button></div>
+      <div><button class="btn is-hover" type="button">復原</button></div>
+      <div><button class="btn is-active" type="button">復原</button></div>
+      <div><button class="btn is-focus" type="button">復原</button></div>
+      <div><button class="btn" type="button" disabled>復原</button></div>
+
+      <span class="h">切換鈕</span>
+      <div><button class="toggle" type="button" aria-pressed="false">吸附</button></div>
+      <div><button class="toggle is-hover" type="button" aria-pressed="false">吸附</button></div>
+      <div><button class="toggle" type="button" aria-pressed="false" title="切換鈕沒有位移">吸附</button></div>
+      <div><button class="toggle is-focus" type="button" aria-pressed="false">吸附</button></div>
+      <div><button class="toggle" type="button" aria-pressed="true">吸附</button></div>
+
+      <span class="h">圖層／快速式</span>
+      <div><button class="chip layer" type="button" aria-pressed="false">陰影</button></div>
+      <div><button class="chip layer is-hover" type="button" aria-pressed="false">陰影</button></div>
+      <div><button class="chip" type="button">z = 0</button></div>
+      <div><button class="chip is-focus" type="button">z = 0</button></div>
+      <div><button class="chip layer" type="button" aria-pressed="true">陰影</button></div>
+
+      <span class="h">輸入</span>
+      <div><input type="text" value="0.0" class="angle"></div>
+      <div><input type="text" value="0.0" class="angle" style="background:var(--accent-tint)"></div>
+      <div><input type="text" value="30.0" class="angle is-focus"></div>
+      <div><select><option>場景</option></select></div>
+      <div><input type="text" class="mono" value="z = 0" style="width:100%"></div>
+
+      <span class="h">滑桿</span>
+      <div><input type="range" value="20" style="width:100%" data-out=""></div>
+      <div><input type="range" value="50" style="width:100%" data-out=""></div>
+      <div><input type="range" value="80" style="width:100%" data-out=""></div>
+      <div><input type="range" value="35" class="is-focus" style="width:100%" data-out=""></div>
+      <div><span class="num">42.0</span></div>
+    </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  document.querySelectorAll('button[aria-pressed]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+    });
+  });
+  document.querySelectorAll('input[type=range]').forEach(function (r) {
+    function upd() {
+      var min = +r.min || 0, max = +r.max || 100;
+      r.style.setProperty('--p', ((r.value - min) / (max - min) * 100) + '%');
+      var o = r.dataset.out && document.getElementById(r.dataset.out);
+      if (o) {
+        if (r.dataset.out === 'o1') o.textContent = (+r.value).toFixed(1);
+        else if (r.dataset.out === 'o2') o.textContent = (r.value / 10).toFixed(1);
+        else o.textContent = r.value + '°';
+      }
+    }
+    r.addEventListener('input', upd); upd();
+  });
+})();
+</script>
+</body>
+</html>
