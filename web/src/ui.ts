@@ -163,6 +163,15 @@ export function object_centre_text(c: readonly number[] | null, joint = false): 
   return `${joint ? "關節 j_w" : "中心 c_w"} = (${c.map(f3).join(", ")}) m`;
 }
 
+const layerLabels: Readonly<Record<string, string>> = {
+  horizon: "地平線",
+  objects: "物體輪廓",
+  form_shadow: "形體陰影",
+  cast_shadow: "投射陰影",
+  construction: "作圖線",
+  labels: "標籤",
+};
+
 /** One checkbox per layer id in `box` (`data-layer` = id), checked iff the id is in `checked` (the page's initial
  * toggles, `toggles.ts`); `on_change(id, checked)` on each toggle. */
 export function build_layer_boxes(
@@ -176,7 +185,7 @@ export function build_layer_boxes(
     input.checked = checked.has(id);
     input.dataset["layer"] = id;
     input.addEventListener("change", () => on_change(id, input.checked));
-    label.append(input, document.createTextNode(id));
+    label.append(input, document.createTextNode(layerLabels[id] ?? id));
     box.append(label);
     boxes.set(id, input);
   }
@@ -322,7 +331,7 @@ export class WarningsTable {
       const tr = document.createElement("tr");
       const td = document.createElement("td");
       td.colSpan = 3;
-      td.textContent = "none";
+      td.textContent = "無警告";
       tr.append(td);
       this.body.append(tr);
     }

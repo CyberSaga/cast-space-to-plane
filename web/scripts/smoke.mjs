@@ -295,6 +295,13 @@ async function drag_stats(label = null) {
   };
 }
 
+async function clickExport(id) {
+  const menu = page.locator(".export-menu");
+  if (!(await menu.evaluate(element => element.open))) await menu.locator("summary").click();
+  await page.locator(id).click();
+  await menu.locator("summary").click();
+}
+
 await page.goto(url);
 await page.waitForFunction(() => document.getElementById("status").textContent.includes("core ms"), null, { timeout: 30000 });
 await settle();
@@ -345,6 +352,7 @@ const toggle_checks = {};
   check(toggle_checks.page_load.gl_blank, "toggles: with 3D view off the three.js canvas is never drawn");
   // the user's choices survive a load: labels off, construction on (through 作圖線), hidden lines off, 3D view on;
   // wall_and_ground's own output has hidden_lines true and all six layers
+  await page.click('.layer-settings > summary');
   await page.click('#layers input[data-layer="labels"]');
   await page.click("#construction-lines");
   await page.click("#hidden-lines");
@@ -1209,7 +1217,7 @@ const plane = {};
     await frames2();
     const off = await drawing();
     check(same_drawing(on, off), "plane: the drawing is identical with the observer on and off (edited camera)");
-    const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#dl-scene")]);
+    const [dl] = await Promise.all([page.waitForEvent("download"), clickExport("#dl-scene")]);
     const path = join(outdir, "plane_mode.scene.json");
     await dl.saveAs(path);
     const saved = JSON.parse(readFileSync(path, "utf-8"));
@@ -1341,7 +1349,7 @@ const objrot = {};
     await page.click("#construction-lines");
     await frames2();
     const page_svg = (await page.evaluate(() => window.castplane_web.download_texts())).svg;
-    const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#dl-scene")]);
+    const [dl] = await Promise.all([page.waitForEvent("download"), clickExport("#dl-scene")]);
     const path = join(outdir, "m11_basic_rotated.scene.json");
     await dl.saveAs(path);
     const saved = JSON.parse(readFileSync(path, "utf-8"));
@@ -1847,7 +1855,7 @@ const objrot = {};
     await api("select_group", "g");
     const s12 = await sel();
     check(s11?.kind === "part" && s11.id === "pillar" && s12?.kind === "group", "D84: select_object selects a part, select_group the group");
-    const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#dl-scene")]);
+    const [dl] = await Promise.all([page.waitForEvent("download"), clickExport("#dl-scene")]);
     const path = join(outdir, "d84_basic_grouped.scene.json");
     await dl.saveAs(path);
     const saved = JSON.parse(readFileSync(path, "utf-8"));
@@ -1859,7 +1867,7 @@ const objrot = {};
     const loaded_lone = await page.evaluate((t) => window.castplane_web.load_text("basic_lone", t), lone);
     await frames2();
     const units_lone = (await api("object_groups")).units;
-    const [dl_lone] = await Promise.all([page.waitForEvent("download"), page.click("#dl-scene")]);
+    const [dl_lone] = await Promise.all([page.waitForEvent("download"), clickExport("#dl-scene")]);
     const path_lone = join(outdir, "d84_lone_surrogate.scene.json");
     await dl_lone.saveAs(path_lone);
     const saved_lone = JSON.parse(readFileSync(path_lone, "utf-8"));
@@ -2064,7 +2072,7 @@ const objrot = {};
     await api("rotate_object", "arm", 2, 15);
     await frames2();
     const joints0 = await Promise.all(ALL.map((id) => api("object_joint", id)));
-    const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#dl-scene")]);
+    const [dl] = await Promise.all([page.waitForEvent("download"), clickExport("#dl-scene")]);
     const path = join(outdir, "d85_basic_linked.scene.json");
     await dl.saveAs(path);
     const saved_text = readFileSync(path, "utf-8"), saved = JSON.parse(saved_text), raw = JSON.parse(text);
@@ -2173,7 +2181,7 @@ const objrot = {};
     const jt = await api("joint_limit", "tip");
     check(jt !== null && jt.angle_deg > 7 && jt.angle_deg < 12 - 1, `D86: the tip's axis is read in the pole's frame (${JSON.stringify(jt)})`);
     // Download scene keeps the key; the reload keeps the angle
-    const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#dl-scene")]);
+    const [dl] = await Promise.all([page.waitForEvent("download"), clickExport("#dl-scene")]);
     const path = join(outdir, "d86_basic_limited.scene.json");
     await dl.saveAs(path);
     const saved_text = readFileSync(path, "utf-8"), saved = JSON.parse(saved_text);
@@ -2326,7 +2334,7 @@ await page.evaluate((text) => {
 await page.waitForFunction(() => document.getElementById("status").textContent.startsWith("dropped_curved"), null, { timeout: 30000 });
 const downloads = [];
 for (const id of ["dl-svg", "dl-json", "dl-scene"]) {
-  const [dl] = await Promise.all([page.waitForEvent("download"), page.click(`#${id}`)]);
+  const [dl] = await Promise.all([page.waitForEvent("download"), clickExport(`#${id}`)]);
   await dl.saveAs(join(outdir, dl.suggestedFilename()));
   downloads.push(dl.suggestedFilename());
 }

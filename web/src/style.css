@@ -1,27 +1,134 @@
-:root { font: 13px/1.35 system-ui, sans-serif; color: #222; background: #fafafa; }
+:root {
+  --paper: #f7f3ee;
+  --surface: #fffdfa;
+  --ink: #433e40;
+  --muted: #6e6468;
+  --rose: #896272;
+  --pale: #f2e8eb;
+  --line: #ded5d2;
+  --error: #963f46;
+  --title: Georgia, "Songti TC", "Noto Serif TC", serif;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font: 14px/1.5 system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  accent-color: var(--rose);
+}
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; }
-body { display: flex; flex-direction: column; }
-#toolbar { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 6px 10px; border-bottom: 1px solid #ddd; background: #fff; }
-#toolbar .brand { font-weight: 700; }
-#toolbar .group { display: inline-flex; gap: 4px; align-items: center; }
-#toolbar output { min-width: 4.5em; font-variant-numeric: tabular-nums; }
-#layers label { display: inline-flex; gap: 2px; align-items: center; margin-right: 6px; }
-#main { flex: 1; display: flex; min-height: 0; }
-#work { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-#panes { flex: 1; display: flex; min-width: 0; min-height: 0; }
-#viewport { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; background: #e9e9e6; min-width: 0; overflow: hidden; }
-#viewport.dragover { outline: 3px dashed #36c; outline-offset: -6px; }
-/* the drawing pane is view-only (no pointer or wheel handler): the browser's default touch-action and cursor */
-#stage { position: relative; background: #fff; box-shadow: 0 0 0 1px #ccc; }
-#stage canvas, #stage .overlay { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+[hidden] { display: none !important; }
+body, h1, h2, p { margin: 0; }
+button, input, select, summary { font: inherit; color: inherit; }
+button, select, input[type="text"], input[type="file"]::file-selector-button {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 4px 9px;
+  min-height: 32px;
+}
+button, select, summary, input[type="checkbox"], input[type="range"] { cursor: pointer; }
+button:enabled:hover, summary:hover, select:enabled:hover { background: var(--pale); }
+button:disabled, input:disabled, select:disabled { opacity: .6; cursor: default; }
+:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
+input, select { max-width: 100%; min-width: 0; }
+input[type="checkbox"] { width: 15px; height: 15px; margin: 0; }
+input[type="file"] { width: 14em; font-size: 12px; }
+input[type="file"]::file-selector-button { margin-right: 6px; color: var(--ink); cursor: pointer; }
+.group, .ctl-row, .section-head, .scene-actions, #layers, #layers label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ctl-row, .scene-actions { gap: 8px 14px; }
+#toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  background: var(--surface);
+  padding: 12px max(4vw, 16px);
+  border-bottom: 1px solid var(--line);
+}
+.brand { font: italic 600 30px/1 var(--title); letter-spacing: -.055em; }
+.app-name { color: var(--muted); border-left: 1px solid var(--line); padding-left: 14px; }
+.scene-actions { margin-left: auto; min-width: 0; }
+.export-menu { position: relative; }
+.export-menu > summary {
+  color: white;
+  background: var(--rose);
+  border-radius: 7px;
+  padding: 6px 14px;
+}
+.export-menu > summary:hover { background: #795463; }
+.menu-items {
+  position: absolute;
+  z-index: 8;
+  right: 0;
+  margin-top: 6px;
+  width: max-content;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 3px 12px #50434914;
+}
+.menu-items button { display: block; width: 100%; border: none; text-align: left; }
+#main { max-width: 1680px; margin: auto; padding: 18px max(4vw, 16px) 32px; }
+.drawing-desk, #controls {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.drawing-desk { overflow: clip; }
+.command-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px 14px; }
+#equation-group { min-width: 0; }
+#equation { width: min(100%, 24ch); }
+#equation, #quick-equations button, .obj-angle { font: 13px var(--mono); }
+#quick-equations button, #views button { min-height: 28px; padding: 2px 8px; }
+#equation-error, #obj-limit.bad { color: var(--error); }
+#equation.bad, #obj-panel .bad:is(input) { border-color: var(--error); color: var(--error); background: #fff4f4; }
+#panes {
+  display: flex;
+  height: clamp(320px, 57vh, 840px);
+  border-block: 1px solid var(--line);
+}
+#observer, #viewport {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+}
+#observer { touch-action: none; border-right: 1px solid var(--line); background: #f3f2ec; }
+#viewport { display: flex; align-items: center; justify-content: center; background: #eceae7; }
+#viewport.dragover { outline: 3px dashed var(--rose); outline-offset: -4px; }
+#stage { position: relative; background: white; box-shadow: 0 0 0 1px var(--line); }
+#stage canvas, #stage .overlay, #observer canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #stage .overlay { pointer-events: none; }
-/* the <img> overlay of a drag frame (§5.4.11) is hidden at rest: `display: block` above must not override [hidden] */
-#stage .overlay[hidden] { display: none; }
 #stage canvas.hidden { visibility: hidden; }
-/* D92 (loading.ts): the loading indicator, centred in the drawing pane above the stage (not inside it: never part of
-   the overlay or an export). Shown only after LOADING_DELAY_MS = 150 ms, so a scene whose first picture arrives within
-   a few frames never shows it; hidden at once. Out of flow and size-contained: toggling it lays out nothing else. */
+#observer canvas { cursor: grab; }
+#observer.on-handle canvas { cursor: pointer; }
+.pane-title, .obs-hint, #drop-hint {
+  position: absolute;
+  z-index: 2;
+  left: 10px;
+  padding: 3px 7px;
+  background: rgb(255 253 250 / 92%);
+  border-radius: 5px;
+  pointer-events: none;
+}
+.pane-title { top: 8px; font: 500 16px/1.5 var(--title); }
+.pane-title small { font: 12px system-ui, sans-serif; color: var(--muted); }
+.obs-hint, #drop-hint { bottom: 6px; max-width: calc(100% - 20px); font-size: 12px; color: var(--muted); }
+#preview { position: absolute; z-index: 5; top: 8px; right: 10px; }
+#preview[aria-pressed="true"] { color: white; background: var(--rose); }
+#obs-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.obs-label { position: absolute; left: 0; top: 0; font: 600 12px/16px system-ui, sans-serif; white-space: nowrap; color: #47463f; text-shadow: 0 0 3px white, 0 0 3px white; }
+.obs-label-E { color: #111; }
+.obs-label-g, .obs-label-pivot { color: #a233c4; }
+.obs-label-equation, .obs-label-arrow { color: #1d4ed8; }
+.hide-horizon #horizon, .hide-objects #objects, .hide-form_shadow #form_shadow, .hide-cast_shadow #cast_shadow,
+.hide-construction #construction, .hide-labels #labels { display: none; }
 #pane-loading { position: absolute; left: 50%; top: 50%; z-index: 4; transform: translate(-50%, -50%); contain: layout paint style;
   display: flex; gap: 8px; align-items: center; padding: 6px 12px; border-radius: 6px; background: rgba(255, 255, 255, 0.9);
   box-shadow: 0 0 0 1px #ddd; color: #555; font-size: 12px; white-space: nowrap; pointer-events: none;
@@ -34,66 +141,69 @@ body { display: flex; flex-direction: column; }
   #pane-loading.active { transition: visibility 0s linear 150ms; }
   #pane-loading.active .spinner { animation: none; border-color: #999; }
 }
-#drop-hint { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; color: #777; pointer-events: none; }
-#side { width: 340px; overflow: auto; padding: 8px 10px; border-left: 1px solid #ddd; background: #fff; }
-#side h2 { font-size: 13px; margin: 12px 0 4px; }
-#status { font-variant-numeric: tabular-nums; white-space: pre-wrap; }
-#error { margin-top: 8px; padding: 6px; border: 1px solid #d33; color: #a00; background: #fff4f4; white-space: pre-wrap; }
-#warnings { border-collapse: collapse; width: 100%; font-size: 12px; }
-#warnings th, #warnings td { border-bottom: 1px solid #eee; padding: 2px 4px; text-align: left; vertical-align: top; }
-#warnings td:first-child { font-family: ui-monospace, monospace; }
-.help { color: #777; }
-/* layer toggles of the DOM overlay: ids are the §2.10 layer ids */
-.hide-horizon #horizon, .hide-objects #objects, .hide-form_shadow #form_shadow, .hide-cast_shadow #cast_shadow,
-.hide-construction #construction, .hide-labels #labels { display: none; }
-#toolbar .group[hidden] { display: none; }
-/* M9 observer pane (contract §5.6.3): left of the drawing pane, equal width; stacked (observer on top) below 880 px */
-#observer { flex: 1; position: relative; min-width: 0; min-height: 0; overflow: hidden; background: #f3f2ec; touch-action: none; border-right: 1px solid #ddd; }
-#observer[hidden] { display: none; }
-/* D80: "預覽" pressed (the observer pane hidden) */
-/* top right of the drawing pane, above the stage */
-#preview { position: absolute; top: 8px; right: 8px; z-index: 5; }
-#preview[aria-pressed="true"] { background: #2563eb; border-color: #1d4ed8; color: #fff; }
-#observer canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
-#observer.on-handle canvas { cursor: pointer; }
-/* label offsets from their anchors and the overlap rule live in observer.ts (`layout_labels`) */
-#obs-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.obs-label { position: absolute; left: 0; top: 0; margin: 0; line-height: 16px; white-space: nowrap; font-size: 12px; font-weight: 600; color: #47463f; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
-.obs-label[hidden] { display: none; }
-.obs-label-E { color: #111; }
-.obs-label-g, .obs-label-pivot { color: #a233c4; }
-.obs-label-equation { color: #2563d9; }
-.obs-hint { position: absolute; left: 8px; bottom: 6px; color: #777; pointer-events: none; font-size: 12px; }
-@media (max-width: 879.98px) {
-  #panes.observer-on { flex-direction: column; }
-  #observer { border-right: none; border-bottom: 1px solid #ddd; }
+.layer-settings, .diagnostics { padding: 0 14px; }
+.layer-settings > summary, .diagnostics > summary {
+  padding: 8px 0;
+  color: var(--muted);
+  width: fit-content;
 }
-/* M10 plane mode (contract §5.7.9, §5.7.10): the controls row under both panes and the equation field */
-#controls { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 6px 10px; border-top: 1px solid #ddd; background: #fff; }
-#readouts { font-variant-numeric: tabular-nums; font-size: 12px; line-height: 1.4; white-space: pre; min-width: 300px; }
-#readouts .delta { color: #1d4ed8; }
-.ctl-col { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.ctl-row { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
-.ctl-row .group { display: inline-flex; gap: 4px; align-items: center; }
-.ctl-row output { min-width: 4.5em; font-variant-numeric: tabular-nums; }
-.ctl-row.sliders input[type="range"] { width: 130px; }
-#views button { min-width: 2.4em; }
-#notices { color: #a14b00; font-size: 12px; min-height: 1.3em; }
-#notices div { margin: 0; }
-#equation { font-family: ui-monospace, monospace; }
-#equation.bad { border-color: #d33; background: #fff4f4; color: #a00; outline-color: #d33; }
-#equation-error { color: #a00; font-size: 12px; max-width: 22em; }
-#quick-equations button { font-family: ui-monospace, monospace; padding: 1px 4px; }
-.obs-label-arrow { color: #1d4ed8; }
-/* M11 single-object rotation (contract §5.8.4; D83: modeless): the panel's 物體 section */
-#obj-panel .obj-angle { font-family: ui-monospace, monospace; width: 5.5em; }
-#obj-panel .obj-angle.bad { border-color: #d33; background: #fff4f4; color: #a00; outline-color: #d33; }
-/* fixed line boxes: a selection must not change the controls' height by even a pixel, which would resize both panes
-   and re-lay out the whole overlay (tens of ms for a large drawing) */
-#obj-selected, #obj-centre, #obj-limit, #obj-notice { height: 1.4em; line-height: 1.4em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-#obj-selected { font-size: 12px; color: #2f2e29; }
-#obj-centre { font-variant-numeric: tabular-nums; font-size: 12px; color: #47463f; }
-#obj-limit { font-variant-numeric: tabular-nums; font-size: 12px; color: #47463f; }
-#obj-limit.bad { color: #a00; }
-#obj-notice { color: #a14b00; font-size: 12px; }
-#obj-panel button[hidden] { display: none; }
+.layer-settings .ctl-row { padding-bottom: 12px; }
+#layers { gap: 5px 12px; }
+#controls { display: grid; grid-template-columns: 1.2fr 1fr; margin-top: 12px; }
+.ctl-col { min-width: 0; padding: 16px; }
+.ctl-col + .ctl-col { border-left: 1px solid var(--line); }
+h2 { font: 500 19px/1.45 var(--title); }
+.section-head { justify-content: space-between; }
+.ctl-col > .ctl-row { margin-top: 9px; }
+.ctl-row label { min-width: 0; }
+.sliders { align-items: start; flex-direction: column; }
+.sliders .group { display: grid; grid-template-columns: 7em minmax(65px, 10em) 5em; }
+.sliders input { width: 100%; margin: 0; }
+.sliders output { text-align: right; font-variant-numeric: tabular-nums; }
+#obj-select { max-width: min(20em, 100%); }
+#obj-panel .obj-angle { width: 5em; text-align: right; }
+#obj-selected, #obj-centre, #obj-limit, #obj-notice {
+  height: 1.5em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+#obj-selected { margin-top: 10px; color: var(--ink); }
+#obj-notice, #notices { color: #854c21; }
+#side { margin-top: 12px; }
+.diagnostics { border-top: 1px solid var(--line); }
+.diagnostics h2 { font: 600 14px/1.5 system-ui, sans-serif; margin: 12px 0 4px; }
+.diagnostic-body { display: flex; flex-wrap: wrap; gap: 12px 36px; }
+#status, #readouts, #error { white-space: pre-wrap; overflow-wrap: anywhere; }
+#status, #readouts { font: 13px/1.6 var(--mono); }
+#readouts .delta { color: var(--rose); }
+#error { padding: 8px; margin-bottom: 8px; border-left: 3px solid var(--error); color: var(--error); background: #fff4f4; }
+#warnings { border-collapse: collapse; font-size: 13px; width: 100%; overflow-wrap: anywhere; }
+#warnings th, #warnings td { text-align: left; border-bottom: 1px solid var(--line); padding: 4px; vertical-align: top; }
+.diagnostics:has(#warnings tbody td:nth-child(2)) > summary::after { content: " · 有警告"; color: #854c21; }
+.help { color: var(--muted); max-width: 65ch; padding-block: 10px; }
+@media (max-width: 879.98px) {
+  #panes.observer-on { flex-direction: column; height: clamp(500px, 78vh, 840px); }
+  #observer { border-right: 0; border-bottom: 1px solid var(--line); }
+  #controls { grid-template-columns: 1fr; }
+  .ctl-col + .ctl-col { border-left: 0; border-top: 1px solid var(--line); }
+  .scene-actions { margin-left: 0; }
+}
+@media (max-width: 560px) {
+  #toolbar { align-items: center; }
+  #main { padding: 10px 8px 24px; }
+  .scene-actions { flex-basis: 100%; }
+  .scene-actions .file { flex: 1 1 11em; }
+  .command-bar, .ctl-col { padding: 10px; }
+  #equation-group { flex-basis: 100%; }
+  #quick-equations { flex-basis: 100%; }
+  .menu-items { position: static; margin-top: 4px; }
+}
+@media (pointer: coarse) {
+  button, summary, select, .group:has(> input[type="checkbox"]), #layers label, #quick-equations button, #views button {
+    min-height: 44px;
+  }
+}

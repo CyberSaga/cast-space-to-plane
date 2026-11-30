@@ -679,11 +679,11 @@ test("the page opens in the edit view: no observer checkbox, a 預覽 toggle but
   assert.ok(!/<span class="group" id="observer-controls" hidden>/.test(html), "整體顯示 is shown with the pane");
   assert.match(html, /<div id="panes" class="observer-on">/, "the markup starts in the edit view");
   // 預覽 sits at the top right of the drawing pane; 旁觀視角取景 is now 整體顯示
-  assert.match(html, /<section id="viewport" aria-label="viewport">\s*<button id="preview"/);
+  assert.match(html, /<section id="viewport" aria-label="作圖畫面">(?:(?!<\/section>)[\s\S])*?<button id="preview"/);
   assert.match(html, /<button id="observer-frame" type="button">整體顯示<\/button>/);
   const css = readFileSync(resolve(ROOT, "web", "src", "style.css"), "utf-8");
-  assert.match(css, /^#preview \{ position: absolute; top: 8px; right: 8px;/m);
-  assert.match(html, /<section id="observer" aria-label="observer view">/, "the observer pane is not hidden in the markup");
+  assert.match(css, /^#preview \{ position: absolute;[^}]*top: 8px; right: 10px;/m);
+  assert.match(html, /<section id="observer" aria-label="旁觀視角">/, "the observer pane is not hidden in the markup");
   const src = readFileSync(resolve(ROOT, "web", "src", "main.ts"), "utf-8");
   assert.ok(!/localStorage|OBSERVER_KEY|castplane\.observer"/.test(src.replace(/\/\/.*$/gm, "")), "no stored observer state");
   assert.match(src, /^set_preview\(TOGGLES\.preview\);$/m, "the start state comes from initial_toggles");

@@ -1,64 +1,83 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-Hant">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>castplane web</title>
+    <title>castplane · 透視陰影作圖室</title>
   </head>
   <body>
     <header id="toolbar">
-      <span class="brand">castplane</span>
-      <span class="group" id="observer-controls">
-        <button id="observer-frame" type="button">整體顯示</button>
-      </span>
-      <span class="group" id="equation-group">
-        <label class="group" for="equation">平面</label>
-        <input id="equation" type="text" spellcheck="false" autocomplete="off" size="32" aria-describedby="equation-error" />
-        <button id="equation-apply" type="button">套用</button>
-        <span class="group" id="quick-equations"></span>
-        <span id="equation-error" role="status"></span>
-      </span>
-      <button id="undo" type="button">復原</button>
-      <button id="reset" type="button">重設</button>
-      <label class="group">Example
-        <select id="examples"><option value="">—</option></select>
-      </label>
-      <label class="group file">Open scene JSON
-        <input id="file" type="file" accept=".json,application/json" />
-      </label>
-      <span class="group" id="layers"></span>
-      <label class="group"><input id="hidden-lines" type="checkbox" checked /> Hidden lines</label>
-      <label class="group">Hidden style
-        <select id="hidden-style"><option value="dashed">dashed</option><option value="omit">omit</option></select>
-      </label>
-      <label class="group"><input id="view3d" type="checkbox" /> 3D view</label>
-      <span class="group">
-        <button id="dl-svg" type="button">Download SVG</button>
-        <button id="dl-json" type="button">Download JSON</button>
-        <button id="dl-scene" type="button">Download scene (current camera)</button>
-        <button id="copy-camera" type="button">Copy camera block</button>
-      </span>
+      <h1 class="brand">castplane</h1>
+      <span class="app-name">透視陰影作圖室</span>
+      <div class="scene-actions">
+        <label class="group">範例
+          <select id="examples"><option value="">—</option></select>
+        </label>
+        <label class="group file">開啟場景 JSON
+          <input id="file" type="file" accept=".json,application/json" />
+        </label>
+        <details class="export-menu">
+          <summary>匯出</summary>
+          <div class="menu-items">
+            <button id="dl-svg" type="button">線稿 SVG</button>
+            <button id="dl-json" type="button">幾何 JSON</button>
+            <button id="dl-scene" type="button">場景 JSON（含目前相機）</button>
+            <button id="copy-camera" type="button">複製相機設定</button>
+          </div>
+        </details>
+      </div>
     </header>
     <main id="main">
+      <div id="error" role="alert" hidden></div>
       <div id="work">
-        <div id="panes" class="observer-on">
-          <section id="observer" aria-label="observer view">
-            <canvas id="obs-gl"></canvas>
-            <div id="obs-labels"></div>
-            <div class="obs-hint">旁觀視角 · 拖橘色圓環＝方向 · 拖藍色箭頭尖端＝板子距離 · 點物體＝選取，拖它的紅綠藍圓環＝轉動 · 拖空白處繞轉 · 滾輪或雙指縮放</div>
-          </section>
-          <section id="viewport" aria-label="viewport">
-            <button id="preview" type="button" aria-pressed="false" title="只看作圖畫面（Esc 返回）">預覽</button>
-            <div id="stage">
-              <canvas id="gl" class="hidden"></canvas>
+        <div class="drawing-desk">
+          <div class="command-bar" role="group" aria-label="平面指令">
+            <span class="group" id="equation-group">
+              <label class="group" for="equation">平面方程式</label>
+              <input id="equation" type="text" spellcheck="false" autocomplete="off" size="32" aria-describedby="equation-error" />
+              <button id="equation-apply" type="button">套用</button>
+              <span class="group" id="quick-equations"></span>
+              <span id="equation-error" role="status"></span>
+            </span>
+            <button id="undo" type="button">復原</button>
+            <button id="reset" type="button">重設</button>
+          </div>
+          <div id="panes" class="observer-on">
+            <section id="observer" aria-label="旁觀視角">
+              <h2 class="pane-title">旁觀視角</h2>
+              <canvas id="obs-gl"></canvas>
+              <div id="obs-labels"></div>
+              <div class="obs-hint">拖橘環調方向，拖藍箭頭調板距。點物體可旋轉。</div>
+            </section>
+            <section id="viewport" aria-label="作圖畫面">
+              <h2 class="pane-title">作圖畫面 <small>唯讀</small></h2>
+              <button id="preview" type="button" aria-pressed="false" title="只看作圖畫面（Esc 返回）">預覽</button>
+              <div id="stage">
+                <canvas id="gl" class="hidden"></canvas>
+              </div>
+              <div id="pane-loading" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span></div>
+              <div id="drop-hint">可將場景 JSON 拖入頁面，或從範例開始。</div>
+            </section>
+          </div>
+          <details class="layer-settings">
+            <summary>作圖圖層與顯示</summary>
+            <div class="ctl-row">
+              <span class="group" id="layers"></span>
+              <label class="group"><input id="hidden-lines" type="checkbox" checked /> 隱藏線</label>
+              <label class="group">消隱樣式
+                <select id="hidden-style"><option value="dashed">虛線</option><option value="omit">省略</option></select>
+              </label>
+              <label class="group"><input id="view3d" type="checkbox" /> 疊加 3D</label>
             </div>
-            <div id="pane-loading" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span></div>
-            <div id="drop-hint">Drop a scene JSON file anywhere, or pick an example.</div>
-          </section>
+          </details>
         </div>
-        <section id="controls" aria-label="plane mode controls">
-          <div id="readouts"></div>
+        <section id="controls" aria-label="作圖工具">
           <div class="ctl-col">
+            <div class="section-head"><h2>投影平面</h2>
+              <span class="group" id="observer-controls">
+                <button id="observer-frame" type="button">整體顯示</button>
+              </span>
+            </div>
             <div class="ctl-row">
               <label class="group"><input id="snap" type="checkbox" checked /> 吸附</label>
               <label class="group"><input id="construction-lines" type="checkbox" /> 作圖線</label>
@@ -71,7 +90,7 @@
             </div>
             <div class="ctl-row sliders">
               <label class="group">焦距 <input id="focal" type="range" min="0" max="1" step="0.001" /> <output id="focal-out"></output></label>
-              <label class="group">D <input id="dist" type="range" min="0.5" max="12" step="0.1" /> <output id="dist-out"></output></label>
+              <label class="group">眼到板距 D <input id="dist" type="range" min="0.5" max="12" step="0.1" /> <output id="dist-out"></output></label>
               <label class="group">滾轉 <input id="roll" type="range" min="-180" max="180" step="1" /> <output id="roll-out"></output></label>
             </div>
             <div class="ctl-row" id="views">
@@ -85,6 +104,7 @@
             <div id="notices" role="status"></div>
           </div>
           <div class="ctl-col" id="obj-panel" role="group" aria-label="物體">
+            <h2>物體姿態</h2>
             <div class="ctl-row">
               <label class="group">物體 <select id="obj-select"><option value="">—</option></select></label>
               <label class="group">rx <input id="obj-rx" class="obj-angle" type="text" inputmode="decimal" size="6" spellcheck="false" autocomplete="off" />°</label>
@@ -102,11 +122,16 @@
         </section>
       </div>
       <aside id="side">
-        <div id="status">no scene</div>
-        <div id="error" hidden></div>
-        <h2>Warnings</h2>
-        <table id="warnings"><thead><tr><th>code</th><th>ids</th><th>message</th></tr></thead><tbody></tbody></table>
-        <p class="help">作圖畫面只供檢視，在上面拖動或捲動不會改變任何東西。要移動板子，在左側旁觀視角拖橘色圓環（方向）或藍色箭頭尖端（板子距離）；拖動時按住 Alt 暫停吸附。按「預覽」只看作圖畫面，再按「返回編輯」或 Esc 回來。點左窗的物體就選取它，拖它周圍的紅、綠、藍圓環繞世界 x、y、z 軸轉動；點空白處取消選取。相機、板子、光源與地面都不動。也可以在下方「物體」欄輸入 rx、ry、rz 後按「套用」。板子擋住物體時，取消勾選「板子」只在左窗隱藏板子與它的標籤。</p>
+        <details class="diagnostics">
+          <summary>場景讀數與診斷</summary>
+          <div class="diagnostic-body">
+            <div id="readouts"></div>
+            <div id="status">尚未開啟場景</div>
+          </div>
+          <h2>警告</h2>
+          <table id="warnings"><thead><tr><th>代碼</th><th>物件</th><th>訊息</th></tr></thead><tbody></tbody></table>
+          <p class="help">作圖畫面只供檢視，在上面拖動或捲動不會改變任何東西。要移動板子，在左側旁觀視角拖橘色圓環（方向）或藍色箭頭尖端（板子距離）；拖動時按住 Alt 暫停吸附。按「預覽」只看作圖畫面，再按「返回編輯」或 Esc 回來。點左窗的物體就選取它，拖它周圍的紅、綠、藍圓環繞世界 x、y、z 軸轉動；點空白處取消選取。相機、板子、光源與地面都不動。也可以在下方「物體」欄輸入 rx、ry、rz 後按「套用」。板子擋住物體時，取消勾選「板子」只在左窗隱藏板子與它的標籤。</p>
+        </details>
       </aside>
     </main>
     <script type="module" src="./src/main.ts"></script>
