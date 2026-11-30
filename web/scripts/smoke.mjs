@@ -74,8 +74,10 @@
 // reload keeps the angles. D91: the optional scene file's overlay, when it holds more than 1000 elements, is inserted
 // over at least three frames and is then the single insertion's DOM (every element in the SVG namespace). D92: loading
 // a bundled example never makes the drawing pane's loading indicator visible; loading the optional scene file turns it
-// on, with the overlay empty, until the first picture, and it is off once idle; it is never inside the stage. Prints
-// one JSON record.
+// on, with the overlay empty, until the first picture, and it is off once idle; it is never inside the stage. D93 (on
+// fresh pages): basic opens with labels on; a synthetic box grid over LABELS_AUTO_MAX loads with labels off and the
+// notice in the drawing pane's hint line, basic after it with labels on; once the user toggles 標籤 their choice is
+// kept across heavy and light loads. Prints one JSON record.
 // Exit 1 on a page error or a failed check.
 import { execSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -2347,7 +2349,73 @@ await page.setInputFiles("#file", { name: "bad.json", mimeType: "application/jso
 await page.waitForFunction(() => document.getElementById("error").textContent.includes("SceneError"), null, { timeout: 30000 });
 const scene_error = await page.locator("#error").textContent();
 
+// D93: the labels layer's auto default, on fresh pages (the main page's user already toggled 標籤 above, which ends
+// auto). A synthetic grid of small boxes (no model file) has more labels than LABELS_AUTO_MAX; the bundled examples
+// fewer. Checked: a fresh page with basic has labels on; the grid loads with labels off (the overlay's labels group
+// hidden, the notice in the drawing pane's hint line) and basic after it with labels on again; once the user checks
+// 標籤 a heavy load keeps them on; the user's own unchecking is kept across a light load too.
+const labels_auto = {};
+{
+  const box_grid = (n) => {
+    const base = JSON.parse(readFileSync(join(ROOT, "examples", "basic.json"), "utf-8"));
+    const objects = [];
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        objects.push({ id: `b${i}_${j}`, type: "box", size: [0.3, 0.3, 0.3],
+          transform: { position: [-2.5 + i * 1.0, 4.0 + j * 1.0, 0.0], rotation_deg: [0, 0, 10 * (i + j)] } });
+      }
+    }
+    return JSON.stringify({ ...base, objects });
+  };
+  const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const plogs = [];
+  p.on("pageerror", (e) => plogs.push(`pageerror: ${e.message}`));
+  await p.goto(url);
+  await p.waitForFunction(() => window.castplane_web?.labels_auto?.pending === false && document.querySelector("svg.overlay g[id='labels']") !== null,
+    null, { timeout: 60000 });
+  /** After a load: wait for the auto decision (or a settled frame when auto has ended), then read the state. */
+  const read = async () => {
+    await p.waitForFunction(() => !window.castplane_web.labels_auto.pending, null, { timeout: 60000 });
+    await p.evaluate(() => window.castplane_web.settle());
+    return p.evaluate(() => {
+      const g = document.querySelector("svg.overlay g[id='labels']");
+      return { ...window.castplane_web.labels_auto, checked: document.querySelector('#layers input[data-layer="labels"]').checked,
+        shown: g !== null && getComputedStyle(g).display !== "none", name: document.getElementById("status").textContent.split(":")[0] };
+    });
+  };
+  const load_text = (name, text) => p.evaluate(([n, t]) => window.castplane_web.load_text(n, t), [name, text]);
+  const load_example = (name) => p.evaluate((n) => window.castplane_web.load_example(n), name);
+  const s0 = labels_auto.fresh_basic = await read();
+  check(s0.auto && s0.checked && s0.shown && s0.count === 16 && !s0.hint.includes("標籤很多"),
+    `D93: a fresh page with basic has labels on (${JSON.stringify(s0)})`);
+  check(await load_text("grid7", box_grid(7)), "D93: the 7 × 7 grid loads");
+  const s1 = labels_auto.grid = await read();
+  check(s1.auto && !s1.checked && !s1.shown && s1.count > 200 && s1.hint.includes("標籤很多") && s1.hint.includes(String(s1.count)),
+    `D93: a scene over the threshold loads with labels off and the notice (${JSON.stringify(s1)})`);
+  await load_example("basic");
+  const s2 = labels_auto.basic_after_grid = await read();
+  check(s2.auto && s2.checked && s2.shown && s2.count === 16 && !s2.hint.includes("標籤很多"),
+    `D93: basic after the grid has labels on again, the hint restored (${JSON.stringify(s2)})`);
+  await load_text("grid7", box_grid(7));
+  await read();
+  // the user checks 標籤: auto ends, and a heavy load keeps the labels on
+  await p.click(".layer-settings > summary");
+  await p.click('#layers input[data-layer="labels"]');
+  const s3 = labels_auto.user_checked = await read();
+  check(!s3.auto && s3.checked && s3.shown && !s3.hint.includes("標籤很多"), `D93: the user's click ends auto (${JSON.stringify(s3)})`);
+  check(await load_text("grid8", box_grid(8)), "D93: the 8 × 8 grid loads");
+  const s4 = labels_auto.heavy_after_user = await read();
+  check(!s4.auto && s4.checked && s4.shown && s4.name === "grid8", `D93: after the user's choice a heavy load keeps labels on (${JSON.stringify(s4)})`);
+  // the user's own off is kept across a light load as well
+  await p.click('#layers input[data-layer="labels"]');
+  await load_example("basic");
+  const s5 = labels_auto.light_after_user_off = await read();
+  check(!s5.auto && !s5.checked && !s5.shown && s5.name === "basic", `D93: the user's off is kept on a light load (${JSON.stringify(s5)})`);
+  check(plogs.length === 0, `D93: no page error (${plogs.join("; ")})`);
+  await p.close();
+}
+
 const engine = { chromium: browser.version() };
-console.log(JSON.stringify({ engine, first, toggles: toggle_checks, preview: preview_checks, rows, load_errors, phase2, observer, plane, objrot, worker_sync, failures, downloads, errors: { not_json, scene_error }, logs }, null, 1));
+console.log(JSON.stringify({ engine, first, toggles: toggle_checks, preview: preview_checks, rows, load_errors, phase2, observer, plane, objrot, worker_sync, labels_auto, failures, downloads, errors: { not_json, scene_error }, logs }, null, 1));
 await browser.close();
 process.exitCode = logs.some((l) => l.startsWith("pageerror")) || failures.length > 0 ? 1 : 0;
