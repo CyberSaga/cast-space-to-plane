@@ -73,26 +73,26 @@ const ART_FILLS: Record<FillStyle, { color: number; opacity: number }> = {
   cast_shadow: { color: 0x000000, opacity: 0.3 },
 };
 const HELPER_LINES = {
-  patch: { color: 0x2563d9, width: 1, opacity: 0.6, order: 1 },
-  frame: { color: 0x2563d9, width: 2.6, order: 5 },
+  patch: { color: 0x5b7bb0, width: 1, opacity: 0.6, order: 1 },
+  frame: { color: 0x5b7bb0, width: 2.6, order: 5 },
   frustum: { color: 0x8d8b83, width: 1, order: 6 },
   frustum_far: { color: 0x8d8b83, width: 1, dash: [0.04, 0.1], order: 6 },
   d_line: { color: 0x47463f, width: 1.2, dash: [0.12, 0.08], order: 6 },
-  g_line: { color: 0xa233c4, width: 1.3, dash: [0.1, 0.12], order: 6 },
+  g_line: { color: 0x8f6a9c, width: 1.3, dash: [0.1, 0.12], order: 6 },
   sight: { color: 0x8d8b83, width: 1, opacity: 0.75, order: 6 },
-  light: { color: 0xd9a000, width: 1.5, dash: [0.1, 0.06], order: 6 },
+  light: { color: 0xa5873f, width: 1.5, dash: [0.1, 0.06], order: 6 },
   shadow_sight: { color: 0x282c46, width: 1, dash: [0.04, 0.06], opacity: 0.55, order: 6 },
-  ring: { color: 0xe8730c, width: 2.4, dash: [0.09, 0.06], order: 7 },
-  ring_active: { color: 0xe8730c, width: 4, dash: [0.09, 0.06], order: 7 },
-  arrow: { color: 0x1d4ed8, width: 3, order: 7 },
-  arrow_active: { color: 0x1d4ed8, width: 5, order: 7 },
+  ring: { color: 0xb07a55, width: 1.8, dash: [0.09, 0.06], order: 7 },
+  ring_active: { color: 0xb07a55, width: 3, dash: [0.09, 0.06], order: 7 },
+  arrow: { color: 0x5b7bb0, width: 2.4, order: 7 },
+  arrow_active: { color: 0x5b7bb0, width: 4, order: 7 },
   // M11 object rings (§5.8.4): x red, y green, z blue
-  object_ring_0: { color: 0xd93025, width: 2.4, order: 8 },
-  object_ring_1: { color: 0x1e9e48, width: 2.4, order: 8 },
-  object_ring_2: { color: 0x1f5fd6, width: 2.4, order: 8 },
-  object_ring_0_active: { color: 0xd93025, width: 4.5, order: 8 },
-  object_ring_1_active: { color: 0x1e9e48, width: 4.5, order: 8 },
-  object_ring_2_active: { color: 0x1f5fd6, width: 4.5, order: 8 },
+  object_ring_0: { color: 0xb8655e, width: 1.8, order: 8 },
+  object_ring_1: { color: 0x5f9470, width: 1.8, order: 8 },
+  object_ring_2: { color: 0x5b7bb0, width: 1.8, order: 8 },
+  object_ring_0_active: { color: 0xb8655e, width: 3.5, order: 8 },
+  object_ring_1_active: { color: 0x5f9470, width: 3.5, order: 8 },
+  object_ring_2_active: { color: 0x5b7bb0, width: 3.5, order: 8 },
 } satisfies Record<string, LineSpec>;
 
 interface DotSpec {
@@ -103,11 +103,11 @@ interface DotSpec {
 const DOTS = {
   E: { color: 0x111111, size: 15, shape: "circle" },
   Q: { color: 0x47463f, size: 6, shape: "circle" },
-  pivot: { color: 0xa233c4, size: 16, shape: "diamond" },
+  pivot: { color: 0x8f6a9c, size: 16, shape: "diamond" },
   crossing: { color: 0x23231f, size: 6, shape: "circle" },
-  shadow: { color: 0xd9a000, size: 6, shape: "circle" },
-  shadow_crossing: { color: 0xd9a000, size: 7, shape: "circle" },
-  tip: { color: 0x1d4ed8, size: 15, shape: "circle" },
+  shadow: { color: 0xa5873f, size: 6, shape: "circle" },
+  shadow_crossing: { color: 0xa5873f, size: 7, shape: "circle" },
+  tip: { color: 0x5b7bb0, size: 15, shape: "circle" },
 } satisfies Record<string, DotSpec>;
 
 function dot_texture(shape: "circle" | "diamond"): THREE.Texture {
@@ -320,7 +320,7 @@ export class ObserverPane {
       geos.push(g);
       return g;
     };
-    tmp.add(new THREE.Mesh(tri(), this.fill_mat("patch", 0x2563d9, 0.08)), new THREE.Mesh(tri(), this.fill_mat("frame", 0xffffff, 0.72)));
+    tmp.add(new THREE.Mesh(tri(), this.fill_mat("patch", 0x5b7bb0, 0.08)), new THREE.Mesh(tri(), this.fill_mat("frame", 0xffffff, 0.72)));
     for (const [style, spec] of Object.entries(ART_FILLS)) tmp.add(new THREE.Mesh(tri(), this.fill_mat(`art:${style}`, spec.color, spec.opacity)));
     this.stage.scene3.add(tmp);
     try {
@@ -677,7 +677,7 @@ export class ObserverPane {
     this.boardKey = key;
     this.boardEquation = b.equation;
     const p = this.boardParts;
-    this.set_quad("board:patch", this.fill_mat("patch", 0x2563d9, 0.08), b.patch, 1);
+    this.set_quad("board:patch", this.fill_mat("patch", 0x5b7bb0, 0.08), b.patch, 1);
     this.set_lines("board:patch-outline", "patch", HELPER_LINES.patch, p, b.patch.length, loop_writer(b.patch));
     this.set_quad("board:frame-back", this.fill_mat("frame", 0xffffff, 0.72), b.corners, 2);
     this.set_lines("board:frame", "frame", HELPER_LINES.frame, p, b.corners.length, loop_writer(b.corners));

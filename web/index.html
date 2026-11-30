@@ -4,6 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>castplane · 透視陰影作圖室</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&amp;display=swap" />
   </head>
   <body>
     <header id="toolbar">
@@ -13,9 +16,24 @@
         <label class="group">範例
           <select id="examples"><option value="">—</option></select>
         </label>
-        <label class="group file">開啟場景 JSON
-          <input id="file" type="file" accept=".json,application/json" />
-        </label>
+        <span class="group file">
+          <label class="file-button">開啟場景…<input id="file" type="file" accept=".json,application/json" /></label>
+          <span id="file-name" hidden></span>
+        </span>
+        <script>
+          // show the picked file's name; registered before main.ts, which clears the input after reading it
+          (() => {
+            const input = document.getElementById("file"), name = document.getElementById("file-name");
+            input.addEventListener("change", () => {
+              const f = input.files && input.files[0];
+              if (!f) return;
+              name.textContent = f.name;
+              name.title = f.name;
+              name.hidden = false;
+            });
+            document.getElementById("examples").addEventListener("change", () => { name.hidden = true; });
+          })();
+        </script>
         <details class="export-menu">
           <summary>匯出</summary>
           <div class="menu-items">
@@ -35,12 +53,14 @@
             <span class="group" id="equation-group">
               <label class="group" for="equation">平面方程式</label>
               <input id="equation" type="text" spellcheck="false" autocomplete="off" size="32" aria-describedby="equation-error" />
-              <button id="equation-apply" type="button">套用</button>
-              <span class="group" id="quick-equations"></span>
+              <button id="equation-apply" class="tint" type="button">套用</button>
+              <span class="seg" id="quick-equations" role="group" aria-label="常用平面"></span>
+              <span class="seg" role="group" aria-label="平面步驟">
+                <button id="undo" type="button">復原</button>
+                <button id="reset" type="button">重設</button>
+              </span>
               <span id="equation-error" role="status"></span>
             </span>
-            <button id="undo" type="button">復原</button>
-            <button id="reset" type="button">重設</button>
           </div>
           <div id="panes" class="observer-on">
             <section id="observer" aria-label="旁觀視角">
@@ -62,12 +82,14 @@
           <details class="layer-settings">
             <summary>作圖圖層與顯示</summary>
             <div class="ctl-row">
-              <span class="group" id="layers"></span>
-              <label class="group"><input id="hidden-lines" type="checkbox" checked /> 隱藏線</label>
+              <span class="seg seg-check" id="layers" role="group" aria-label="作圖圖層"></span>
+              <span class="seg seg-check" role="group" aria-label="顯示">
+                <label><input id="hidden-lines" type="checkbox" checked /> 隱藏線</label>
+                <label><input id="view3d" type="checkbox" /> 疊加 3D</label>
+              </span>
               <label class="group">消隱樣式
                 <select id="hidden-style"><option value="dashed">虛線</option><option value="omit">省略</option></select>
               </label>
-              <label class="group"><input id="view3d" type="checkbox" /> 疊加 3D</label>
             </div>
           </details>
         </div>
@@ -79,11 +101,13 @@
               </span>
             </div>
             <div class="ctl-row">
-              <label class="group"><input id="snap" type="checkbox" checked /> 吸附</label>
-              <label class="group"><input id="construction-lines" type="checkbox" /> 作圖線</label>
-              <label class="group"><input id="observer-rays" type="checkbox" checked /> 視線</label>
-              <label class="group" title="只影響左窗：隱藏板子、畫框、視錐與它們的標籤，方便點選後面的物體"><input id="observer-board" type="checkbox" checked /> 板子</label>
-              <label class="group"><input id="lock-level" type="checkbox" checked /> 鎖水平</label>
+              <span class="seg seg-check" role="group" aria-label="旁觀視角顯示">
+                <label><input id="snap" type="checkbox" checked /> 吸附</label>
+                <label><input id="construction-lines" type="checkbox" /> 作圖線</label>
+                <label><input id="observer-rays" type="checkbox" checked /> 視線</label>
+                <label title="只影響左窗：隱藏板子、畫框、視錐與它們的標籤，方便點選後面的物體"><input id="observer-board" type="checkbox" checked /> 板子</label>
+                <label><input id="lock-level" type="checkbox" checked /> 鎖水平</label>
+              </span>
               <label class="group">旋轉中心
                 <select id="pivot-mode"><option value="scene">場景中心</option><option value="object">點選物體</option></select>
               </label>
@@ -93,7 +117,7 @@
               <label class="group">眼到板距 D <input id="dist" type="range" min="0.5" max="12" step="0.1" /> <output id="dist-out"></output></label>
               <label class="group">滾轉 <input id="roll" type="range" min="-180" max="180" step="1" /> <output id="roll-out"></output></label>
             </div>
-            <div class="ctl-row" id="views">
+            <div class="seg" id="views" role="group" aria-label="標準視角">
               <button type="button" data-view="front" title="f = +y">前</button>
               <button type="button" data-view="back" title="f = −y">後</button>
               <button type="button" data-view="left" title="f = +x">左</button>
@@ -107,10 +131,14 @@
             <h2>物體姿態</h2>
             <div class="ctl-row">
               <label class="group">物體 <select id="obj-select"><option value="">—</option></select></label>
+            </div>
+            <div class="ctl-row">
+              <span class="angles">
               <label class="group">rx <input id="obj-rx" class="obj-angle" type="text" inputmode="decimal" size="6" spellcheck="false" autocomplete="off" />°</label>
               <label class="group">ry <input id="obj-ry" class="obj-angle" type="text" inputmode="decimal" size="6" spellcheck="false" autocomplete="off" />°</label>
               <label class="group">rz <input id="obj-rz" class="obj-angle" type="text" inputmode="decimal" size="6" spellcheck="false" autocomplete="off" />°</label>
-              <button id="obj-apply" type="button">套用</button>
+              </span>
+              <button id="obj-apply" class="tint" type="button">套用</button>
               <button id="obj-restore" type="button">還原此物體</button>
               <button id="obj-ground" type="button" title="沿地面法線平移物體，使它剛好落在地面上">落地</button>
             </div>
