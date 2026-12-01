@@ -251,6 +251,16 @@ h2 { font: 400 17px/1.45 var(--title); letter-spacing: .04em; }
 }
 #obj-selected { margin-top: 10px; color: var(--ink); }
 #obj-notice, #notices { color: #854c21; }
+/* 物體姿態 beside the taller 投影平面 column: the card's title row is as tall as 投影平面's (its 整體顯示 button), the
+   status lines sit at the bottom as a footer with a hairline above (the empty ones after the selection line take no
+   room), and an empty selection line says how to select, so the stretched card has no blank lower half (a phone also
+   collapses an empty selection line, below) */
+#obj-panel { display: flex; flex-direction: column; }
+#obj-panel > h2 { display: flex; align-items: center; min-height: 2.25rem; }
+#obj-panel > #obj-selected { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); box-sizing: content-box; }
+#obj-panel > .ctl-row:last-of-type { margin-bottom: 14px; }
+#obj-panel > #obj-selected ~ div:empty { display: none; }
+#obj-selected:empty::before { content: "在左側旁觀視角點一下物體，或從「物體」清單選擇。"; color: var(--muted); }
 #side { margin-top: 12px; }
 .diagnostics { border-top: 1px solid var(--line); }
 .diagnostics h2 { font: 600 14px/1.5 system-ui, sans-serif; letter-spacing: 0; margin: 12px 0 4px; }
