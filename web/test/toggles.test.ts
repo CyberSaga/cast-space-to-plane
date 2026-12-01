@@ -1,5 +1,6 @@
 /** Tests of D93 in `web/src/toggles.ts`: the labels layer's auto default (`auto_labels`, `LABELS_AUTO_MAX`), the label
- * count read from the writer's SVG text (`svg_label_count`), and how `main.ts` applies it. */
+ * count read from the writer's SVG text (`svg_label_count`), and how `main.ts` applies it; and of D94: the observer's
+ * 視線 rays' auto default (`auto_rays`, `RAYS_AUTO_MAX`) from the focus object's vertex count. */
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -9,7 +10,10 @@ import { fileURLToPath } from "node:url";
 
 import { LAYER_IDS, compose, load_scene, project_scene, shadow_geometry, write_svg } from "castplane";
 
-import { LABELS_AUTO_MAX, auto_labels, labels_auto_notice, svg_label_count, svg_without_group } from "../src/toggles.js";
+import { vertex_ray_points } from "../src/observer.js";
+import {
+  LABELS_AUTO_MAX, RAYS_AUTO_MAX, auto_labels, auto_rays, labels_auto_notice, rays_auto_notice, svg_label_count, svg_without_group,
+} from "../src/toggles.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const raw = (path: string): unknown => JSON.parse(readFileSync(resolve(ROOT, path), "utf-8"));
@@ -107,4 +111,64 @@ test("D93 main.ts: an <img> shown while 標籤 is unchecked has its labels group
   const src = readFileSync(resolve(ROOT, "web", "src", "main.ts"), "utf-8");
   const fn = src.slice(src.indexOf("function apply_overlay("), src.indexOf("function note_resting_dom("));
   assert.match(fn, /overlay\.set_img\(state\.layersChecked\.has\("labels"\) \? svg : svg_without_group\(svg, "labels"\)\)/);
+});
+
+/** D94: a synthetic scene whose focus object (`scene.objects[0]`) is one UV-sphere mesh of `2 + (rings − 1)·segs`
+ * vertices (inline `data`, no model file), in front of `basic`'s camera, followed by `basic`'s objects. */
+export function sphere_mesh(rings: number, segs: number): Record<string, unknown> {
+  const base = raw("examples/basic.json") as Record<string, unknown>;
+  const r = 0.6, vertices: number[][] = [[0, 0, 2 * r]];
+  for (let i = 1; i < rings; i++) {
+    const t = Math.PI * i / rings;
+    for (let j = 0; j < segs; j++) {
+      const p = 2 * Math.PI * j / segs;
+      vertices.push([r * Math.sin(t) * Math.cos(p), r * Math.sin(t) * Math.sin(p), r + r * Math.cos(t)].map((x) => Number(x.toFixed(6))));
+    }
+  }
+  vertices.push([0, 0, 0]);
+  const v = (i: number, j: number): number => 1 + (i - 1) * segs + (j % segs), S = vertices.length - 1, faces: number[][] = [];
+  for (let j = 0; j < segs; j++) faces.push([0, v(1, j), v(1, j + 1)]);
+  for (let i = 1; i < rings - 1; i++) for (let j = 0; j < segs; j++) faces.push([v(i, j), v(i + 1, j), v(i + 1, j + 1), v(i, j + 1)]);
+  for (let j = 0; j < segs; j++) faces.push([S, v(rings - 1, j + 1), v(rings - 1, j)]);
+  return { ...base, objects: [{ id: "ball", type: "mesh", data: { vertices, faces }, transform: { position: [0, 5, 0], rotation_deg: [0, 0, 0] } },
+    ...(base.objects as unknown[])] };
+}
+
+function focus_vertices(data: unknown): number {
+  const scene = load_scene(data);
+  return vertex_ray_points(compose(scene, project_scene(scene, shadow_geometry(scene)), true), scene).P.length;
+}
+
+test("D94 auto_rays: on at and below RAYS_AUTO_MAX, off above; the notice names the count and the checkbox", () => {
+  assert.equal(RAYS_AUTO_MAX, 112);
+  assert.equal(auto_rays(0), true);
+  assert.equal(auto_rays(RAYS_AUTO_MAX), true);
+  assert.equal(auto_rays(RAYS_AUTO_MAX + 1), false);
+  assert.equal(auto_rays(120), false); // the 19-mesh character scene's focus object
+  assert.match(rays_auto_notice(266), /266/);
+  assert.match(rays_auto_notice(266), /「視線」/);
+});
+
+test("D94 measured focus-object vertex counts: the examples and the largest conformance case stay on, a sphere mesh goes off", () => {
+  for (const [path, expected] of [["examples/basic.json", 8], ["examples/wall_and_ground.json", 8], ["examples/curved_demo.json", 0],
+    ["ts/test/fixtures/mesh_demo.expanded.json", 10], ["tests/conformance/cases/arc_base_level_spiral_floor.json", 112]] as const) {
+    const n = focus_vertices(raw(path));
+    assert.equal(n, expected, path);
+    assert.equal(auto_rays(n), true, path);
+  }
+  const n = focus_vertices(sphere_mesh(12, 24));
+  assert.equal(n, 266);
+  assert.equal(auto_rays(n), false);
+});
+
+test("D94 main.ts: a user toggle of 視線 ends auto; load arms it; every ray-point update decides first; no core render", () => {
+  const src = readFileSync(resolve(ROOT, "web", "src", "main.ts"), "utf-8");
+  assert.match(src, /rays_auto_pending = rays_auto;/);
+  const change = src.slice(src.indexOf('ui.observerRays.addEventListener("change"'));
+  assert.ok(change.indexOf("end_rays_auto()") >= 0 && change.indexOf("end_rays_auto()") < change.indexOf("});"));
+  // every assignment of the ray points goes through set_last_rays (the decision before the observer draws them)
+  assert.equal((src.match(/last_rays = (?!null|points)/g) ?? []).length, 0);
+  assert.equal((src.match(/set_last_rays\(/g) ?? []).length, 4); // its definition and the three reply paths
+  const fn = src.slice(src.indexOf("function apply_rays_auto("), src.indexOf("\nui.construction.addEventListener"));
+  assert.ok(!fn.includes("request_render") && !fn.includes("dispatchEvent"), "apply_rays_auto: no core render, no change event");
 });

@@ -11,6 +11,10 @@
  * loaded document's label count is at most {@link LABELS_AUTO_MAX} ({@link auto_labels}; the count is read from the
  * writer's SVG text, {@link svg_label_count}). The first user toggle ends auto for the page session; from then on the
  * user's choice is kept across loads like every other layer's.
+ *
+ * D94: the observer pane's 視線 checkbox (not a layer; observer-only) has the same kind of auto state: until the user
+ * toggles it, each scene load checks it iff the focus object has at most {@link RAYS_AUTO_MAX} vertices
+ * ({@link auto_rays}), decided from the first ray points of the new scene.
  */
 
 /** The layer that starts unchecked (and its "作圖線" mirror). */
@@ -92,4 +96,23 @@ export function svg_without_group(svg: string, id: string): string {
   if (g === null) return svg;
   const end = svg[g.end] === "\n" ? g.end + 1 : g.end;
   return svg.slice(0, g.start) + svg.slice(end);
+}
+
+/**
+ * D94: the largest focus-object vertex count (`observer.ts::vertex_ray_points(...).P.length`, the vertices
+ * `<obj>.v<k>` of `scene.objects[0]`) whose 視線 rays an auto load leaves checked. Measured with the TS port: the
+ * bundled examples have 0–10 (`basic` 8, the expanded `mesh_demo` 10, `curved_demo` 0), the conformance cases at most
+ * 112 (the three `arc_base_level_spiral_*`), the 19-mesh character scene 120 (its focus object, the headband) and a
+ * synthetic subdivided mesh hundreds.
+ */
+export const RAYS_AUTO_MAX = 112;
+
+/** D94: whether an auto load checks the observer's 視線 rays for a focus object of `vertex_count` vertices. */
+export function auto_rays(vertex_count: number): boolean {
+  return vertex_count <= RAYS_AUTO_MAX;
+}
+
+/** D94: the observer pane's hint when an auto load leaves the 視線 rays off. */
+export function rays_auto_notice(vertex_count: number): string {
+  return `頂點很多（${vertex_count} 個），視線預設隱藏；可勾選「視線」打開。`;
 }

@@ -4568,6 +4568,24 @@ and the hidden-run SVG groups (§5.1.8). Nothing an M4–M6 case needs lies beyo
   `web/scripts/smoke.mjs` loads a synthetic 30 × 30 box grid on a fresh page and checks that at least one `<img>` was
   shown and none shown with 標籤 unchecked has the group. No output byte, document, download, conformance case or
   warning code changes.
+- **[decision, implementation] (web, D94) The observer's 視線 rays default follows the focus object's vertex count
+  until the user toggles them.** §5.6.5's "checkbox "視線", default on" (and the page-level rule that keeps it across
+  loads) is amended in the manner of the D93 note above: the checkbox starts "auto", and while auto each successful
+  `load` arms a pending decision that the new scene's first ray points settle before the observer draws them (every
+  assignment of `last_rays` goes through `set_last_rays`: `apply_reply`, the worker's `art` reply and `frame_sync`):
+  the checkbox is checked iff `observer.ts::vertex_ray_points(...).P.length` (the vertices `<obj>.v<k>` of
+  `scene.objects[0]`) is at most `RAYS_AUTO_MAX = 112` (`web/src/toggles.ts::auto_rays`). The decision sets the
+  checkbox programmatically (no change event, so it does not end auto) and is observer-only: no core render, and the
+  next observer update simply reads the checkbox. When it turns the rays off, the observer pane's hint `.obs-hint`
+  reads `toggles.ts::rays_auto_notice(N)` until a later auto decision checks them or the user toggles 視線. The user's
+  first change event on 視線 ends auto for the page session. Measured with the TS port: bundled examples 0–10 focus
+  vertices (`basic` 8, expanded `mesh_demo` 10), conformance cases at most 112 (`arc_base_level_spiral_*`), the
+  19-mesh character scene 120 (its focus object, the headband, whose rays, shadow points and crossings covered
+  the figure). The margin between 112 and 120 is narrow by measurement; the threshold is the largest on-case, not a
+  midpoint. Hook `rays_auto` (read-only: `auto`, `pending`, `count`, `checked`, `hint`). Tests:
+  `web/test/toggles.test.ts` (3; web tests 220 → 223); `web/scripts/smoke.mjs` on a fresh page with a synthetic
+  single-mesh UV sphere of 266 vertices (no model file). No output byte, document, download, conformance case or
+  warning code changes (docs/DECISIONS.md D94).
 
 ### 5.5 M8 — STEP import (spec §9 row "STEP", spec §10 M8) — a loader, outside the core
 

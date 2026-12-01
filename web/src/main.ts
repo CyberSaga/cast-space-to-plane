@@ -71,7 +71,7 @@ import { arrowScreenVector, clone, equation, sync } from "./rig.js";
 import type { RigState, RingGrab, ViewName } from "./rig.js";
 import { build_scene3d, built_in_world, display_matrix, set_object_matrix } from "./scene3d.js";
 import { Stage3D, letterbox, set_gl_draw } from "./stage.js";
-import { auto_labels, initial_toggles, labels_auto_notice, svg_label_count, svg_without_group } from "./toggles.js";
+import { auto_labels, auto_rays, initial_toggles, labels_auto_notice, rays_auto_notice, svg_label_count, svg_without_group } from "./toggles.js";
 import {
   $, WarningsTable, build_layer_boxes, controls, describe_error, fill_examples, fill_object_select, fill_quick_equations,
   object_centre_text, save, set_error_panel, set_lines, set_rig_controls, status_text, umbra_count,
@@ -252,6 +252,50 @@ function apply_labels_auto(svg: string): boolean {
   return true;
 }
 
+// D94 (toggles.ts): the observer's 視線 rays are "auto" until the user toggles their checkbox; each load then decides
+// them from the new scene's first ray points (the focus object's vertex count), and a load that leaves them off says
+// so in the observer pane's hint (.obs-hint), whose own text comes back otherwise. Observer-only: never a core render.
+const obsHint = document.querySelector<HTMLElement>("#observer .obs-hint");
+const OBS_HINT_TEXT = obsHint?.textContent ?? "";
+/** D94: true until the user toggles the 視線 checkbox (page session). */
+let rays_auto = true;
+/** D94: the loaded scene's auto decision is still to be made (set by `load` while auto). */
+let rays_auto_pending = false;
+/** D94: the vertex count of the last auto decision (null: none yet, or auto ended). */
+let rays_auto_count: number | null = null;
+
+function set_obs_hint(text: string | null): void {
+  if (obsHint === null) return;
+  obsHint.textContent = text ?? OBS_HINT_TEXT;
+  obsHint.classList.toggle("rays-auto", text !== null);
+}
+
+function end_rays_auto(): void {
+  if (!rays_auto) return;
+  rays_auto = false;
+  rays_auto_pending = false;
+  rays_auto_count = null;
+  set_obs_hint(null);
+}
+
+/** D94: make the pending auto decision from the new scene's ray points before the observer draws them; observer-only
+ * (the next observer update reads the checkbox), no core render. */
+function apply_rays_auto(points: RayPoints): void {
+  if (!rays_auto_pending) return;
+  rays_auto_pending = false;
+  const count = points.P.length;
+  rays_auto_count = count;
+  const on = auto_rays(count);
+  set_obs_hint(on ? null : rays_auto_notice(count));
+  ui.observerRays.checked = on; // a programmatic change fires no change event: auto stays on
+}
+
+/** The ray points of a newly applied document or `art` reply (D94: the pending auto decision first). */
+function set_last_rays(points: RayPoints): void {
+  apply_rays_auto(points);
+  last_rays = points;
+}
+
 ui.construction.addEventListener("change", () => {
   const box = layerBoxes.get("construction");
   if (box === undefined || box.checked === ui.construction.checked) return;
@@ -355,6 +399,8 @@ function load(name: string, make: () => Scene, colours: Map<string, number>, gro
   hiddenStyle.value = scene.output.hidden_style ?? "dashed";
   // D93: while the labels layer is auto, the new scene's first reply with the labels group decides it
   labels_auto_pending = labels_auto;
+  // D94: while the 視線 rays are auto, the new scene's first ray points decide them
+  rays_auto_pending = rays_auto;
   sync_controls();
   sync_object_panel(true);
   layout();
@@ -1335,7 +1381,10 @@ ui.observerFrame.addEventListener("click", () => {
   state.obs.needs_framing = true;
   request_observer_render();
 });
-ui.observerRays.addEventListener("change", () => request_observer_render());
+ui.observerRays.addEventListener("change", () => {
+  end_rays_auto(); // D94: the user's own toggle ends auto for the page session
+  request_observer_render();
+});
 
 /** D83: the left pane's 「板子」 checkbox. Left pane only: the drawing pane, the outputs, the camera, undo and framing
  * are unchanged; not an undo step, not stored in the scene. A change while a board-handle drag is held is ignored
@@ -1511,7 +1560,7 @@ function apply_reply(r: RenderedReply, info: RequestInfo): void {
   if (!img && shown && !info.dragging) note_resting_dom(t2 - t1); // a resting DOM frame's cost
   state.svg = r.svg;
   state.rec = r.rec;
-  last_rays = r.ray_points;
+  set_last_rays(r.ray_points);
   warnings.update_list(r.warnings);
   if (r.stage_a_ran && r.stage_a_ms !== null) {
     state.timings.stage_a_ms = r.stage_a_ms;
@@ -1549,7 +1598,7 @@ function start_worker(): void {
       rendered: apply_reply,
       art: (m) => {
         observer_set_art(m.art);
-        last_rays = m.ray_points;
+        set_last_rays(m.ray_points);
         request_observer_render();
       },
       downloaded: (m) => save({ filename: m.filename, type: m.mime, text: m.text }),
@@ -1678,7 +1727,7 @@ function frame_sync(drag_step = false): boolean {
   // the drawing on the frame and the ray points of this document (counted in the observer's cost, as before)
   const t3 = performance.now();
   observer_set_art(pack_art(line_art(doc, rec, 1, state.layersChecked)));
-  last_rays = vertex_ray_points(doc, scene);
+  set_last_rays(vertex_ray_points(doc, scene));
   const pack_ms = performance.now() - t3;
   const obs_ms = state.obs.on && observer !== null ? pack_ms + update_observer() : null;
   state.obs.ms = obs_ms;
@@ -1743,6 +1792,13 @@ function settle(): boolean {
    * scene's decision, `count` the label count of the last decision, `hint` the drawing pane's hint line. */
   get labels_auto() {
     return { auto: labels_auto, pending: labels_auto_pending, count: labels_auto_count, hint: dropHint.textContent ?? "" };
+  },
+  /** D94: the 視線 rays' auto state (read-only): `auto` until the user toggles 視線, `pending` until the loaded scene's
+   * decision, `count` the focus object's vertex count of the last decision, `checked` the 視線 checkbox, `hint` the
+   * observer pane's hint. */
+  get rays_auto() {
+    return { auto: rays_auto, pending: rays_auto_pending, count: rays_auto_count, checked: ui.observerRays.checked,
+      hint: obsHint?.textContent ?? "" };
   },
   get timings() { return { ...state.timings }; },
   get camera() { return state.plane === null ? null : state.plane.block(); },

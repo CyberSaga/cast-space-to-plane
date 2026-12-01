@@ -80,8 +80,8 @@ drag):
     natively; `touch-action` is the browser default on `#stage` and `none` only on `#observer`) and does not suppress
     the context menu. A file drop still works anywhere on the page. The former mappings (left drag = ring, wheel or
     pinch = arrow, right drag / Shift drag / two-finger move = pan) are removed.
-  - Observer pane (left, shown by default) is where the board is moved: drag the orange dashed ring to orbit (lock-horizontal by default, free roll
-    with *鎖水平* off), and drag the blue arrow's tip (*板子距離*) to move the board along `f`. Hit radius: 14 px
+  - Observer pane (left, shown by default) is where the board is moved: drag the dashed ring to orbit (lock-horizontal by default, free roll
+    with *鎖水平* off), and drag the arrow's tip (*板子距離*) to move the board along `f`. Hit radius: 14 px
     for a mouse, 26 px for touch, 0.8× for the ring; the tip wins. The black eye is never a handle. Anywhere else
     the drag orbits the observer camera; the wheel or a pinch zooms the observer camera. While previewing (*預覽*)
     no drag or wheel changes the camera: use the sliders, views, equation field, undo and 重設, or go back with
@@ -110,13 +110,13 @@ drag):
   the board's handles. The camera, the board (rig, pivot `P`, plane), the eye, the lights and the receivers never
   change, only the selected object's `transform` does. Web only: the core, the port and the conformance set are untouched, and an unrotated scene renders
   byte-identically to before.
-  - The observer pane's hit order on pointer-down is the selected object's rings > the board's arrow tip > its orange
+  - The observer pane's hit order on pointer-down is the selected object's rings > the board's arrow tip > its
     ring > object (a click of less than 5 px selects it; with the pivot set to *點選物體* the same click also picks it
     as the pivot) > empty space (a drag orbits the observer camera, a click clears the selection and hides the rings).
     Nothing is selected after a load, also in a single-object scene. The hover cursor covers the object rings too.
   - The *板子* checkbox (next to *視線*, on by default) hides, in the observer pane only, the board group (eye, board
-    patch, frame with the drawing, frustum, principal point, `D` and `g` lines, pivot marker, the orange ring and the
-    blue arrow) and its labels; the board's handles are then not hit-tested, so a press there orbits or clicks. The
+    patch, frame with the drawing, frustum, principal point, `D` and `g` lines, pivot marker, the ring and the
+    arrow) and its labels; the board's handles are then not hit-tested, so a press there orbits or clicks. The
     object rings and the *視線* rays stay; the drawing pane, the outputs, the camera block, undo and *整體顯示* are
     unchanged; it is not an undo step and not stored in the scene. A change while a board-handle drag is held is
     ignored.
@@ -267,9 +267,12 @@ drag):
   scene's camera clamped into 0.5–12 m), the frame on it (the canvas rectangle unprojected with the core's
   `unproject_to_plane`) with the current drawing laid on it 0.012 m towards the eye, the frustum (dotted on to 1.9×),
   the principal point `Q`, the `D` line, the pivot (the orbit target) with the `g` line (`g = R − D`), the plane's
-  equation (all hidden with the *板子* checkbox off, D83), and with *視線* (default on) the vertex rays of the first object: sight lines `E → P` with their crossings
-  `P′` on the board, the light rays `L → S` of its vertices, the sight lines `E → S` and their crossings `S′`. The
-  drawing on the frame follows the layer checkboxes; SVG arcs are drawn with 32 segments, ellipses with 72. Every
+  equation (all hidden with the *板子* checkbox off, D83), and with *視線* (on by default, auto since D94: see below) the vertex rays of the first object: sight lines `E → P` with their crossings
+  `P′` on the board, the light rays `L → S` of its vertices, the sight lines `E → S` and their crossings `S′`.
+  **視線 starts auto (D94):** until you toggle it yourself, each load checks it iff the first object has at most
+  `RAYS_AUTO_MAX` = 112 vertices (`src/toggles.ts::auto_rays`), so a character mesh opens without a band of rays over
+  the figure; an auto-off load says so in the observer pane's hint, and your first toggle keeps your choice for the
+  session. It is observer-only and never renders the core. The drawing on the frame follows the layer checkboxes; SVG arcs are drawn with 32 segments, ellipses with 72. Every
   drawing-camera change (handle drag, sliders, views, equation, example load, 重設) updates it in the same frame. In the
   observer pane a left drag on blank space orbits the observer camera (0.4°/px around, 0.3°/px up, elevation −5°…85°; the right and
   middle mouse buttons do nothing), the wheel or a two-finger pinch zooms (4–60 m); none of this touches the drawing.
@@ -277,7 +280,7 @@ drag):
   the point lights and the frame corners, distance `clamp(2.3 · radius, 6, 60)` m, pulled back further when a point
   would fall outside the pane's inner 90 %, as it would in the portrait side-by-side pane); it also frames after a
   scene load, 重設, 復原, a view, an applied equation and a pivot change, never during a drag. In M10 the pane also
-  shows the plane-mode handles (the orange ring and the blue arrow, above). The observer draws the receivers see-through, so a frame below
+  shows the plane-mode handles (the ring and the arrow, above). The observer draws the receivers see-through, so a frame below
   the ground stays visible. The status line shows `obs ms` (the observer's own cost per frame) in the edit view.
   A scene's own camera (any form) is rendered as it is until the board is first moved (so the document, its warnings
   and the downloads are the CLI's); from then on the rig's `picture_plane` block, with the same picture.

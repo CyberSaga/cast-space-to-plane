@@ -2476,7 +2476,78 @@ const labels_auto = {};
   await q.close();
 }
 
+// D94: the observer's 視線 rays are auto until the user toggles them: a fresh page with basic has them on, a synthetic
+// single-mesh scene over RAYS_AUTO_MAX vertices loads with them off (no sight lines drawn, the count in the observer
+// hint), basic after it has them on again; once the user checks 視線 a heavy load keeps them on, and the user's own
+// unchecking is kept across a light load.
+const rays_auto = {};
+{
+  const sphere_mesh = (rings, segs) => {
+    const base = JSON.parse(readFileSync(join(ROOT, "examples", "basic.json"), "utf-8"));
+    const r = 0.6, vertices = [[0, 0, 2 * r]];
+    for (let i = 1; i < rings; i++) {
+      const t = Math.PI * i / rings;
+      for (let j = 0; j < segs; j++) {
+        const ph = 2 * Math.PI * j / segs;
+        vertices.push([r * Math.sin(t) * Math.cos(ph), r * Math.sin(t) * Math.sin(ph), r + r * Math.cos(t)].map((x) => Number(x.toFixed(6))));
+      }
+    }
+    vertices.push([0, 0, 0]);
+    const v = (i, j) => 1 + (i - 1) * segs + (j % segs), S = vertices.length - 1, faces = [];
+    for (let j = 0; j < segs; j++) faces.push([0, v(1, j), v(1, j + 1)]);
+    for (let i = 1; i < rings - 1; i++) for (let j = 0; j < segs; j++) faces.push([v(i, j), v(i + 1, j), v(i + 1, j + 1), v(i, j + 1)]);
+    for (let j = 0; j < segs; j++) faces.push([S, v(rings - 1, j + 1), v(rings - 1, j)]);
+    return JSON.stringify({ ...base, objects: [{ id: "ball", type: "mesh", data: { vertices, faces },
+      transform: { position: [0, 5, 0], rotation_deg: [0, 0, 0] } }, ...base.objects] });
+  };
+  const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const plogs = [];
+  p.on("pageerror", (e) => plogs.push(`pageerror: ${e.message}`));
+  await p.goto(url);
+  await p.waitForFunction(() => window.castplane_web?.rays_auto?.pending === false, null, { timeout: 60000 });
+  const read = async () => {
+    await p.waitForFunction(() => !window.castplane_web.rays_auto.pending, null, { timeout: 60000 });
+    await p.evaluate(() => window.castplane_web.settle());
+    await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    return p.evaluate(() => {
+      const names = window.castplane_web.observer.names;
+      return { ...window.castplane_web.rays_auto, sight: names.includes("rays:sight"),
+        shown_hint: document.querySelector("#observer .obs-hint").textContent, name: document.getElementById("status").textContent.split(":")[0] };
+    });
+  };
+  const load_text = (name, text) => p.evaluate(([n, t]) => window.castplane_web.load_text(n, t), [name, text]);
+  const load_example = (name) => p.evaluate((n) => window.castplane_web.load_example(n), name);
+  const heavy = sphere_mesh(12, 24); // 266 vertices
+  const s0 = rays_auto.fresh_basic = await read();
+  check(s0.auto && s0.checked && s0.sight && s0.count === 8 && !s0.hint.includes("頂點很多"),
+    `D94: a fresh page with basic has 視線 on (${JSON.stringify(s0)})`);
+  check(await load_text("ball", heavy), "D94: the sphere mesh loads");
+  const s1 = rays_auto.heavy = await read();
+  check(s1.auto && !s1.checked && !s1.sight && s1.count === 266 && s1.hint.includes("頂點很多") && s1.hint.includes("266"),
+    `D94: a focus object over the threshold loads with 視線 off and the notice (${JSON.stringify(s1)})`);
+  await load_example("basic");
+  const s2 = rays_auto.basic_after_heavy = await read();
+  check(s2.auto && s2.checked && s2.sight && s2.count === 8 && !s2.hint.includes("頂點很多"),
+    `D94: basic after the heavy scene has 視線 on again, the hint restored (${JSON.stringify(s2)})`);
+  await load_text("ball", heavy);
+  await read();
+  // the user checks 視線: auto ends (the hint comes back), and a heavy load keeps the rays on
+  await p.click("#observer-rays");
+  const s3 = rays_auto.user_checked = await read();
+  check(!s3.auto && s3.checked && s3.sight && !s3.hint.includes("頂點很多"), `D94: the user's click ends auto (${JSON.stringify(s3)})`);
+  check(await load_text("ball2", heavy), "D94: the sphere mesh loads again");
+  const s4 = rays_auto.heavy_after_user = await read();
+  check(!s4.auto && s4.checked && s4.sight && s4.name === "ball2", `D94: after the user's choice a heavy load keeps 視線 on (${JSON.stringify(s4)})`);
+  // the user's own off is kept across a light load as well
+  await p.click("#observer-rays");
+  await load_example("basic");
+  const s5 = rays_auto.light_after_user_off = await read();
+  check(!s5.auto && !s5.checked && !s5.sight && s5.name === "basic", `D94: the user's off is kept on a light load (${JSON.stringify(s5)})`);
+  check(plogs.length === 0, `D94: no page error (${plogs.join("; ")})`);
+  await p.close();
+}
+
 const engine = { chromium: browser.version() };
-console.log(JSON.stringify({ engine, first, toggles: toggle_checks, preview: preview_checks, rows, load_errors, phase2, observer, plane, objrot, worker_sync, labels_auto, failures, downloads, errors: { not_json, scene_error }, logs }, null, 1));
+console.log(JSON.stringify({ engine, first, toggles: toggle_checks, preview: preview_checks, rows, load_errors, phase2, observer, plane, objrot, worker_sync, labels_auto, rays_auto, failures, downloads, errors: { not_json, scene_error }, logs }, null, 1));
 await browser.close();
 process.exitCode = logs.some((l) => l.startsWith("pageerror")) || failures.length > 0 ? 1 : 0;
