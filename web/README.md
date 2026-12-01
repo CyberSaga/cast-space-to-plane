@@ -270,7 +270,7 @@ drag):
   equation (all hidden with the *板子* checkbox off, D83), and with *視線* (on by default, auto since D94: see below) the vertex rays of the first object: sight lines `E → P` with their crossings
   `P′` on the board, the light rays `L → S` of its vertices, the sight lines `E → S` and their crossings `S′`.
   **視線 starts auto (D94):** until you toggle it yourself, each load checks it iff the first object has at most
-  `RAYS_AUTO_MAX` = 112 vertices (`src/toggles.ts::auto_rays`), so a character mesh opens without a band of rays over
+  `RAYS_AUTO_MAX` = 64 vertices (`src/toggles.ts::auto_rays`), so a character mesh opens without a band of rays over
   the figure; an auto-off load says so in the observer pane's hint, and your first toggle keeps your choice for the
   session. It is observer-only and never renders the core. The drawing on the frame follows the layer checkboxes; SVG arcs are drawn with 32 segments, ellipses with 72. Every
   drawing-camera change (handle drag, sliders, views, equation, example load, 重設) updates it in the same frame. In the

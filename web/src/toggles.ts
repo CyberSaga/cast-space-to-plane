@@ -101,11 +101,12 @@ export function svg_without_group(svg: string, id: string): string {
 /**
  * D94: the largest focus-object vertex count (`observer.ts::vertex_ray_points(...).P.length`, the vertices
  * `<obj>.v<k>` of `scene.objects[0]`) whose 視線 rays an auto load leaves checked. Measured with the TS port: the
- * bundled examples have 0–10 (`basic` 8, the expanded `mesh_demo` 10, `curved_demo` 0), the conformance cases at most
- * 112 (the three `arc_base_level_spiral_*`), the 19-mesh character scene 120 (its focus object, the headband) and a
- * synthetic subdivided mesh hundreds.
+ * bundled examples have 0–10 (`basic` 8, the expanded `mesh_demo` 10, `curved_demo` 0), the 19-mesh character scene 120
+ * (its focus object, the headband), a synthetic subdivided mesh hundreds. Conformance cases (test geometry) go either
+ * way: at most 32 stay on, `multilight_mesh_fallback_shared_edges` (81) and the three `arc_base_level_spiral_*` (112)
+ * go off, whose rays clutter the view as well.
  */
-export const RAYS_AUTO_MAX = 112;
+export const RAYS_AUTO_MAX = 64;
 
 /** D94: whether an auto load checks the observer's 視線 rays for a focus object of `vertex_count` vertices. */
 export function auto_rays(vertex_count: number): boolean {

@@ -140,7 +140,7 @@ function focus_vertices(data: unknown): number {
 }
 
 test("D94 auto_rays: on at and below RAYS_AUTO_MAX, off above; the notice names the count and the checkbox", () => {
-  assert.equal(RAYS_AUTO_MAX, 112);
+  assert.equal(RAYS_AUTO_MAX, 64);
   assert.equal(auto_rays(0), true);
   assert.equal(auto_rays(RAYS_AUTO_MAX), true);
   assert.equal(auto_rays(RAYS_AUTO_MAX + 1), false);
@@ -149,12 +149,18 @@ test("D94 auto_rays: on at and below RAYS_AUTO_MAX, off above; the notice names 
   assert.match(rays_auto_notice(266), /「視線」/);
 });
 
-test("D94 measured focus-object vertex counts: the examples and the largest conformance case stay on, a sphere mesh goes off", () => {
+test("D94 measured focus-object vertex counts: the examples stay on; the spiral and mesh-fallback cases and a sphere mesh go off", () => {
   for (const [path, expected] of [["examples/basic.json", 8], ["examples/wall_and_ground.json", 8], ["examples/curved_demo.json", 0],
-    ["ts/test/fixtures/mesh_demo.expanded.json", 10], ["tests/conformance/cases/arc_base_level_spiral_floor.json", 112]] as const) {
+    ["ts/test/fixtures/mesh_demo.expanded.json", 10], ["tests/conformance/cases/mesh_smooth_prism16.json", 32]] as const) {
     const n = focus_vertices(raw(path));
     assert.equal(n, expected, path);
     assert.equal(auto_rays(n), true, path);
+  }
+  for (const [path, expected] of [["tests/conformance/cases/multilight_mesh_fallback_shared_edges.json", 81],
+    ["tests/conformance/cases/arc_base_level_spiral_floor.json", 112]] as const) {
+    const n = focus_vertices(raw(path));
+    assert.equal(n, expected, path);
+    assert.equal(auto_rays(n), false, path);
   }
   const n = focus_vertices(sphere_mesh(12, 24));
   assert.equal(n, 266);
