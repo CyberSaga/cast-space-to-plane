@@ -27,7 +27,7 @@ M9 (contract §5.6): the observer view, shown by default (hidden by the *預覽*
 
 ![observer view](../docs/images/web_ui_observer.png)
 
-M10 (contract §5.7): plane mode, the board moved with the orange ring and the blue arrow (here after `y=2` and a ring
+M10 (contract §5.7): plane mode, the board moved with the ring and the arrow (here after `y=2` and a ring
 drag):
 
 ![plane mode](../docs/images/web_ui_plane_mode.png)
